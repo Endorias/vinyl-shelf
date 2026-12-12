@@ -281,6 +281,7 @@ header {
 #account-button,
 #add-album,
 #profile-button,
+#share-button,
 #search-login,
 #search-more,
 .setup-buttons button {
@@ -297,6 +298,7 @@ header {
 #account-button:hover,
 #add-album:hover,
 #profile-button:hover,
+#share-button:hover,
 #search-login:hover,
 #search-more:hover,
 .setup-buttons button:hover {
@@ -436,7 +438,7 @@ header {
 
 /* Login setup box */
 
-:is(#setup, #profile-dialog) {
+:is(#setup, #profile-dialog, #share-dialog) {
   width: min(480px, calc(100vw - 2rem));
   margin: auto;
   padding: 1.5rem;
@@ -448,25 +450,25 @@ header {
   line-height: 1.5;
 }
 
-:is(#setup, #profile-dialog)::backdrop {
+:is(#setup, #profile-dialog, #share-dialog)::backdrop {
   background: rgb(0 0 0 / 0.75);
 }
 
-:is(#setup, #profile-dialog) ol {
+:is(#setup, #profile-dialog, #share-dialog) ol {
   margin: 0.75rem 0 1rem 1.25rem;
   list-style: decimal;
 }
 
-:is(#setup, #profile-dialog) li {
+:is(#setup, #profile-dialog, #share-dialog) li {
   border: 0;
   padding: 0.15rem 0;
 }
 
-:is(#setup, #profile-dialog) a {
+:is(#setup, #profile-dialog, #share-dialog) a {
   color: #1ed760;
 }
 
-:is(#setup, #profile-dialog) code {
+:is(#setup, #profile-dialog, #share-dialog) code {
   display: block;
   margin-top: 0.25rem;
   padding: 0.25rem 0.5rem;
@@ -476,7 +478,7 @@ header {
   user-select: all;
 }
 
-:is(#setup, #profile-dialog) input {
+:is(#setup, #profile-dialog, #share-dialog) input {
   display: block;
   width: 100%;
   margin: 0.25rem 0 1rem;
@@ -907,6 +909,7 @@ button.track:hover,
   /* by id, to beat the desktop button styles */
   #add-album,
   #account-button,
+  #share-button,
   #profile-button {
     flex: 1 1 auto;
     padding-inline: 0.6rem;
@@ -937,4 +940,23 @@ button.track:hover,
   *::backdrop {
     transition: none !important;
   }
+}
+
+/* Sharing: your link, and the view someone gets when they open it. */
+#share-status:not(:empty) {
+  margin-bottom: 0.75rem;
+  color: #f0b45a;
+}
+
+#share-link[hidden] {
+  display: none;
+}
+
+#own-shelf {
+  color: #1ed760;
+  font-size: 0.85rem;
+}
+
+.viewing :is(#add-album, #remove) {
+  display: none;
 }

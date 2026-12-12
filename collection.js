@@ -8,6 +8,10 @@ const REMOVED_KEY = "vinylShelf.removed";
 let profileId = ""; // whose shelf this is; "" when nobody is signed in
 let shelfChanged = () => {}; // profile.js saves to the database
 
+// A share link (see share.js) shows someone else's shelf instead, to look at only.
+const shareLink = new URLSearchParams(location.search).get("shelf");
+let sharedRecords = shareLink === null ? null : [];
+
 const scoped = (key, owner = profileId) => (owner ? `${key}.${owner}` : key);
 
 const recordKey = (record) => `${record.artist}|${record.title}`.toLowerCase();
@@ -27,6 +31,7 @@ function saveList(key, list) {
 }
 
 function collection() {
+  if (sharedRecords) return sharedRecords;
   const removed = new Set(readList(REMOVED_KEY));
   return [...records, ...readList(ADDED_KEY)].filter((record) => !removed.has(recordKey(record)));
 }

@@ -285,6 +285,16 @@ function showState(news) {
 
 // ---- Previews ----
 
+// Spotify's embedded player plays whole songs to anyone signed in at spotify.com,
+// even after "Log out" here. A "credentialless" frame gets no cookies or storage,
+// so it only ever plays previews. (Chrome and Edge; others ignore it.)
+new MutationObserver(() => {
+  for (const frame of embed.querySelectorAll("iframe:not([credentialless])")) {
+    frame.setAttribute("credentialless", "");
+    if (frame.src) frame.src = frame.getAttribute("src"); // load again without them
+  }
+}).observe(embed, { childList: true, subtree: true });
+
 function loadSpotifyApi() {
   spotifyApi ??= new Promise((resolve, reject) => {
     window.onSpotifyIframeApiReady = resolve;

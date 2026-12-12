@@ -26,9 +26,13 @@ let playbackErrors = 0; // since the last track was chosen
 
 const fullSongsReady = () => Boolean(tokens && sdkPlayer && deviceId);
 
+// Spotify is for people signed in to a profile (when profiles are set up at all).
+const spotifyAllowed = () => !profilesSetUp() || Boolean(session);
+
 function showAccount(note) {
   accountButton.textContent = tokens ? "Log out of Spotify" : "Log in with Spotify";
-  accountNote.textContent = note;
+  accountButton.hidden = !spotifyAllowed();
+  accountNote.textContent = spotifyAllowed() ? note : "Playing previews. Sign in to connect Spotify.";
   changed(); // the volume slider depends on being logged in
 }
 
@@ -56,6 +60,7 @@ async function authorizeUrl(clientId) {
     redirect_uri: redirectUri,
     scope: SCOPES,
     state,
+    show_dialog: "true", // after logging out, don't slip straight back in
     code_challenge_method: "S256",
     code_challenge: base64Url(new Uint8Array(hash)),
   });
@@ -69,6 +74,11 @@ async function requestTokens(fields) {
   });
   const data = await response.json();
   if (!response.ok) throw Object.assign(new Error(data.error), { code: data.error });
+  // Logged out while this was on its way: stay logged out.
+  if (fields.grant_type === "refresh_token" && !localStorage.getItem(TOKEN_KEY)) {
+    tokens = null;
+    return;
+  }
 
   tokens = {
     access: data.access_token,
@@ -192,6 +202,10 @@ function usePreviewsInstead() {
 
 // ---- Buttons ----
 
+window.addEventListener("storage", (event) => {
+  if (event.key === TOKEN_KEY && !event.newValue && tokens) logOut("Logged out in another tab.");
+});
+
 accountButton.addEventListener("click", async () => {
   if (tokens) {
     logOut();
@@ -217,5 +231,7 @@ document.getElementById("setup-cancel").addEventListener("click", () => setup.cl
 window.addEventListener("DOMContentLoaded", async () => {
   showAccount("Playing previews");
   await finishLogin();
-  if (tokens) connectPlayer();
+  if (!tokens) return;
+  if (spotifyAllowed()) connectPlayer();
+  else logOut(); // a Spotify login left over without a profile
 });

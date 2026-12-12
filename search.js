@@ -16,9 +16,13 @@ let nextOffset = 0;
 let typingTimer = null;
 
 function openSearch() {
-  searchLogin.hidden = Boolean(tokens);
+  searchLogin.hidden = Boolean(tokens) || !spotifyAllowed();
   searchInput.disabled = !tokens;
-  if (!tokens) searchStatus.textContent = "Log in with Spotify to search for albums.";
+  if (!tokens) {
+    searchStatus.textContent = spotifyAllowed()
+      ? "Log in with Spotify to search for albums."
+      : "Sign in to your profile, then log in with Spotify, to search for albums.";
+  }
   else if (!searchResults.children.length) searchStatus.textContent = "Type an album or artist name.";
   setBehind(true);
   addDialog.show(); // not showModal, so the turntable stays usable

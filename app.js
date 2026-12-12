@@ -226,7 +226,7 @@ function addSpace() {
 // Draw the shelf; the grid adds another plank whenever a row fills up.
 function renderShelf() {
   const list = collection();
-  shelf.replaceChildren(...list.map(shelfRecord), addSpace());
+  shelf.replaceChildren(...list.map(shelfRecord), ...(sharedRecords ? [] : [addSpace()]));
   document.getElementById("count").textContent =
     `${list.length} ${list.length === 1 ? "record" : "records"}`;
 }
@@ -262,7 +262,7 @@ card.addEventListener("click", (event) => {
 
 // Esc puts the record back.
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && detail.open && !document.querySelector("#add-dialog[open], #setup[open], #profile-dialog[open]")) {
+  if (event.key === "Escape" && detail.open && !document.querySelector("#add-dialog[open], #setup[open], #profile-dialog[open], #share-dialog[open]")) {
     event.preventDefault();
     closeRecord();
   }

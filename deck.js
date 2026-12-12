@@ -150,6 +150,7 @@ function showDeck() {
   // Spotify's preview player has no volume control.
   const locked = !fullSongsReady();
   volumeSlider.disabled = locked;
+  document.getElementById("volume-note").hidden = !locked; // so it doesn't just look broken
   volumeBox.title = locked
     ? "Volume works with full songs. For previews, use your computer's volume."
     : "Volume";
