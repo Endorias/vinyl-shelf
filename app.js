@@ -131,6 +131,7 @@ async function showRecord(record, slot) {
   setSide(false);
   setBehind(true);
   detail.show(); // not showModal, so the turntable stays usable
+  placePlayer(); // the player shrinks to make room, before the record is measured
   markRows();
   document.getElementById("play-side").hidden = !playableSides(record).length;
   back.scrollTop = 0;
@@ -273,6 +274,7 @@ document.getElementById("play-side").addEventListener("click", () => playRecord(
 
 // Reset everything however the record was put away.
 detail.addEventListener("close", () => {
+  placePlayer();
   visit += 1;
   closing = false;
   turning = false;

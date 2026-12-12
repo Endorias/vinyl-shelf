@@ -35,11 +35,13 @@ function openSearch() {
   }
   setBehind(true);
   addDialog.show(); // not showModal, so the turntable stays usable
+  placePlayer();
 }
 
 function closeSearch() {
   setBehind(false);
   addDialog.close();
+  placePlayer();
 }
 
 async function askSpotify(address) {

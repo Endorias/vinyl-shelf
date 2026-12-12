@@ -1,4 +1,4 @@
-// The turntable at the top of the page: a spinning record and a tonearm.
+// The turntable above the shelves: a spinning record and a tonearm.
 // Click the record to lower or lift the needle; drag the arm to choose where it lands.
 
 const deck = document.getElementById("deck");
@@ -233,10 +233,33 @@ flipSideButton.addEventListener("click", () => flipRecord(animateFlip));
 volumeSlider.value = savedVolume();
 volumeSlider.addEventListener("input", () => setVolume(Number(volumeSlider.value)));
 
-// Pop-ups need to know how tall the deck is, so they can sit below it.
-new ResizeObserver(() => {
-  document.documentElement.style.setProperty("--deck-height", `${deck.offsetHeight}px`);
-}).observe(deck);
+// ---- Big on the wall, or a small bar ----
+
+// The player hangs on the wall at full size. Once it has scrolled away, or a record
+// or the search is open over the page, it becomes a small bar pinned to the top.
+const deckSlot = document.getElementById("deck-slot");
+let barHeight = 121; // measured whenever the bar is showing
+
+function placePlayer() {
+  const covered = Boolean(document.querySelector("#detail[open], #add-dialog[open]"));
+  const compact = covered || deckSlot.getBoundingClientRect().bottom < barHeight;
+  if (compact !== deck.classList.contains("compact")) {
+    // Its place on the wall stays the same size, so nothing below moves.
+    deckSlot.style.minHeight = compact ? `${deckSlot.offsetHeight}px` : "";
+    deck.classList.toggle("compact", compact);
+  }
+  if (compact) barHeight = deck.offsetHeight;
+  // Pop-ups sit below the bar.
+  document.documentElement.style.setProperty("--deck-height", `${compact ? barHeight : 0}px`);
+}
+
+window.addEventListener("scroll", placePlayer, { passive: true });
+window.addEventListener("resize", () => {
+  deck.classList.remove("compact"); // measure afresh at the new size
+  deckSlot.style.minHeight = "";
+  placePlayer();
+});
+new ResizeObserver(placePlayer).observe(deck);
 
 listeners.push(showDeck);
 arm.setAttribute("transform", `rotate(${angle} ${PIVOT.x} ${PIVOT.y})`);
