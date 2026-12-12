@@ -510,47 +510,72 @@ h1 {
   color: #a39b90;
 }
 
-/* The wooden shelf unit */
+/* The wall, with wooden picture ledges that the records lean on */
 
 .cabinet {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 14px;
+  padding: clamp(0.5rem, 3vw, 2.5rem) 0.5rem 0.5rem;
   border-radius: 6px;
-  background: linear-gradient(90deg, #6b4425, #8a5b33 50%, #6b4425);
-  box-shadow: 0 24px 60px rgb(0 0 0 / 0.6);
+  background:
+    radial-gradient(120% 90% at 75% 0%, rgb(255 255 255 / 0.18), transparent 60%),
+    #95908b;
+  box-shadow: inset 0 0 60px rgb(0 0 0 / 0.18), 0 24px 60px rgb(0 0 0 / 0.6);
 }
 
+/* Three records to a ledge; another ledge appears whenever one fills up. */
 #shelf {
-  --size: min(190px, 38vw);
-  --headroom: 40px;
-  --front: 54px;
-  --stand: calc(var(--headroom) + var(--size));
-  --row: calc(var(--stand) + var(--front));
+  --size: min(190px, calc((100vw - 200px) / 3));
+  --headroom: 30px;
+  --stand: calc(var(--headroom) + var(--size)); /* where a record's bottom edge rests */
+  --lip: calc(var(--stand) - 9px); /* top of the ledge's front rail */
+  --under: calc(var(--stand) + 15px); /* underside of the ledge */
+  --row: calc(var(--stand) + 82px);
+  --lean: perspective(650px) rotateX(13deg);
 
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(auto-fill, var(--size));
+  grid-template-columns: repeat(3, var(--size));
   grid-auto-rows: var(--row);
-  justify-content: space-evenly;
-  column-gap: 1rem;
+  column-gap: clamp(12px, 3vw, 36px);
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 0 clamp(14px, 3vw, 34px);
 
-  /* Wood grain, then one back wall and plank per row. */
+  /* Behind the records: the floor of each ledge and the shadow it throws on the wall. */
+  background: linear-gradient(to bottom,
+      transparent calc(var(--stand) - 16px),
+      #3f2a1c calc(var(--stand) - 16px),
+      #64452e var(--under),
+      rgb(0 0 0 / 0.36) var(--under),
+      transparent calc(var(--under) + 18px))
+    0 0 / 100% var(--row);
+}
+
+/* The front rail, drawn over the records so they sit down inside the ledge. */
+#shelf::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
   background:
-    repeating-linear-gradient(90deg,
-      transparent 0 7px, rgb(0 0 0 / 0.07) 7px 9px,
-      transparent 9px 23px, rgb(255 255 255 / 0.025) 23px 26px,
-      transparent 26px 41px),
-    repeating-linear-gradient(to bottom,
-      #120c08 0,
-      #2c1f15 36px,
-      #2c1f15 calc(var(--stand) - 10px),
-      #c08c58 calc(var(--stand) - 10px),
-      #a87646 var(--stand),
-      #e0b17c var(--stand),
-      #855630 calc(var(--stand) + 3px),
-      #66411f calc(var(--row) - 7px),
-      #2b1a0d calc(var(--row) - 7px),
-      #2b1a0d var(--row));
+    linear-gradient(90deg, /* end caps */
+      rgb(0 0 0 / 0.38) 9px, rgb(255 255 255 / 0.14) 9px 10px, transparent 10px calc(100% - 10px),
+      rgb(0 0 0 / 0.38) calc(100% - 10px)),
+    repeating-linear-gradient(179.4deg, /* grain, along the wood */
+      transparent 0 3px, rgb(0 0 0 / 0.13) 3px 4px,
+      transparent 4px 7px, rgb(255 255 255 / 0.06) 7px 8px,
+      transparent 8px 13px),
+    linear-gradient(to bottom,
+      #b38d68 calc(var(--lip) + 3px),
+      #7c573a calc(var(--lip) + 3px),
+      #533826 var(--under))
+      0 0 / 100% var(--row);
+  mask: linear-gradient(to bottom,
+      transparent var(--lip), #000 var(--lip),
+      #000 var(--under), transparent var(--under))
+    0 0 / 100% var(--row);
 }
 
 .empty-sleeve {
@@ -558,16 +583,16 @@ h1 {
   place-items: center;
   width: 100%;
   height: 100%;
-  border: 2px dashed #8a6a48;
+  border: 2px dashed #4f4035;
   border-radius: 2px;
-  color: #c9a477;
+  color: #3d3027;
   font-size: 3rem;
 }
 
 .add-space:hover .empty-sleeve,
 .add-space:focus-visible .empty-sleeve {
-  border-color: #ecd3b3;
-  color: #fff4e2;
+  border-color: #17120e;
+  color: #17120e;
 }
 
 .record {
@@ -599,14 +624,21 @@ h1 {
   box-shadow: 3px 0 0 rgb(0 0 0 / 0.35), 0 6px 16px rgb(0 0 0 / 0.55);
 }
 
-.slot img {
-  transform-origin: bottom left;
+/* Leaning back against the wall */
+.slot img,
+.empty-sleeve {
+  transform: var(--lean);
+  transform-origin: bottom;
   transition: transform 0.2s;
+}
+
+.slot img {
+  box-shadow: 0 -4px 14px rgb(0 0 0 / 0.3), 5px 2px 10px rgb(0 0 0 / 0.35);
 }
 
 .record:hover img,
 .record:focus-visible img {
-  transform: translateY(-12px) rotate(-2deg);
+  transform: var(--lean) translateY(-12px);
 }
 
 /* The gap left behind while a record is in your hands */
@@ -617,12 +649,10 @@ h1 {
 .plate {
   display: flex;
   flex-direction: column;
-  justify-content: center;
   width: 100%;
-  height: var(--front);
-  padding-bottom: 4px;
+  height: 82px;
+  padding-top: 24px;
   text-align: center;
-  text-shadow: 0 1px 2px rgb(0 0 0 / 0.8);
 }
 
 .plate strong,
@@ -633,13 +663,22 @@ h1 {
 }
 
 .plate strong {
-  color: #fff4e2;
+  color: #15110e;
   font-size: 0.85rem;
 }
 
 .plate span {
-  color: #ecd3b3;
+  color: #2e2723;
   font-size: 0.75rem;
+}
+
+/* Two to a ledge on a phone */
+@media (max-width: 600px) {
+  #shelf {
+    --size: min(150px, 36vw);
+    grid-template-columns: repeat(2, var(--size));
+    column-gap: 12px;
+  }
 }
 
 /* The record in your hands: a see-through layer under the deck */

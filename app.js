@@ -47,12 +47,13 @@ function fly(direction) {
   const y = from.top + from.height / 2 - (to.top + to.height / 2);
   const scale = from.width / to.width;
 
+  const lean = (degrees) => `perspective(900px) rotateX(${degrees}deg)`;
   flight = sleeve.animate(
     [
       // resting on the shelf, lifted out and tilted, then held up close
-      { transform: `translate(${x}px, ${y}px) scale(${scale}) rotate(0deg)`, easing: "ease-out" },
-      { transform: `translate(${x}px, ${y - 45}px) scale(${scale * 1.1}) rotate(-6deg)`, offset: 0.35, easing: "ease-in-out" },
-      { transform: "translate(0px, 0px) scale(1) rotate(0deg)" },
+      { transform: `translate(${x}px, ${y}px) scale(${scale}) rotate(0deg) ${lean(13)}`, easing: "ease-out" },
+      { transform: `translate(${x}px, ${y - 45}px) scale(${scale * 1.1}) rotate(-6deg) ${lean(0)}`, offset: 0.35, easing: "ease-in-out" },
+      { transform: `translate(0px, 0px) scale(1) rotate(0deg) ${lean(0)}` },
     ],
     { duration: 750, direction, fill: "both" }
   );
@@ -223,7 +224,7 @@ function addSpace() {
   return button;
 }
 
-// Draw the shelf; the grid adds another plank whenever a row fills up.
+// Draw the shelf; the grid adds another ledge whenever one fills up.
 function renderShelf() {
   const list = collection();
   shelf.replaceChildren(...list.map(shelfRecord), ...(sharedRecords ? [] : [addSpace()]));
