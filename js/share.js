@@ -1,4 +1,4 @@
-// View-only links to a shelf (run supabase-sharing.sql once to switch this on).
+// View-only links to a shelf (run supabase/sharing.sql once to switch this on).
 // A link is this site plus ?shelf=<a random id>. Whoever has it sees your albums
 // and nothing else about you, and can't change them.
 
@@ -37,7 +37,7 @@ async function whileBusy(work) {
   } catch (error) {
     const missing = error.message.includes("share_id");
     shareStatus.textContent = missing
-      ? "Sharing isn't switched on yet: run supabase-sharing.sql in Supabase."
+      ? "Sharing isn't switched on yet: run supabase/sharing.sql in Supabase."
       : `Couldn't do that: ${error.message}`;
     shareMain.disabled = shareStop.disabled = missing;
   }

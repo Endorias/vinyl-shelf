@@ -3,7 +3,7 @@
 // audio, so for those songs a made-up "ahh", the DJ's old favourite, stands in.
 
 const scratchSound = (() => {
-  const version = new URL(document.currentScript.src).search;
+  const own = new URL(document.currentScript.src); // the worklet sits beside it, same ?v=
   let context = null;
   let player = null; // promise of the node that plays (see scratch-worklet.js)
   let volume = null;
@@ -52,7 +52,7 @@ const scratchSound = (() => {
       if (!window.AudioWorkletNode) return;
       context ??= new AudioContext();
       context.resume();
-      player ??= context.audioWorklet.addModule(`scratch-worklet.js${version}`).then(() => {
+      player ??= context.audioWorklet.addModule(new URL(`scratch-worklet.js${own.search}`, own).href).then(() => {
         node = new AudioWorkletNode(context, "scratch", { outputChannelCount: [1] });
         volume = context.createGain();
         node.connect(volume).connect(context.destination);

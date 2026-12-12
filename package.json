@@ -1,0 +1,13 @@
+{
+  "name": "vinyl-shelf",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A record shelf and turntable that plays through Spotify",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

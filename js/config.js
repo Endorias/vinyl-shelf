@@ -1,5 +1,5 @@
 // Your Supabase project, for sign-in and profiles. Leave both empty to run without.
-// Both values are meant to be public: the database rules (supabase-setup.sql)
+// Both values are meant to be public: the database rules (supabase/setup.sql)
 // are what protect people's data. Never put the secret or service_role key here.
 const SUPABASE = {
   url: "https://kdbiqpcoovmzeqavcfds.supabase.co", // looks like https://abcdefgh.supabase.co
