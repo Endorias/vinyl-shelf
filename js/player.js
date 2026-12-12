@@ -187,17 +187,19 @@ function holdRecord() {
 }
 
 // A turned record can't go back past the start of the song, or off its end.
-const withinSong = (held, position) => Math.round(Math.max(0, Math.min(position, held.duration - 1000)));
+// (Spotify's preview sometimes hasn't said how long it is yet: then there's no end.)
+const withinSong = (held, position) =>
+  Math.round(Math.max(0, Math.min(position, held.duration ? held.duration - 1000 : Infinity)));
 
 // The song follows the hand while the record is being turned.
 function windRecord(held, position) {
-  if (held.request === request && held.duration) turntable.scrub = { request, at: withinSong(held, position) };
+  if (held.request === request) turntable.scrub = { request, at: withinSong(held, position) };
 }
 
 // Letting go carries on from wherever the record was turned to.
 function releaseRecord(held, position) {
   turntable.scrub = null;
-  if (held.request !== request || turntable.stopped || !held.duration) return; // something else happened
+  if (held.request !== request || turntable.stopped) return; // something else happened
   const at = withinSong(held, position);
   if (turntable.mode === "full") {
     sdkPlayer?.seek(at);
@@ -205,11 +207,17 @@ function releaseRecord(held, position) {
   } else if (turntable.mode === "clip") {
     clip.currentTime = at / 1000;
     if (held.playing) clip.play().catch(() => {});
-  } else {
+  } else if (turntable.duration) {
     controller?.seek(at / 1000);
     if (held.playing) controller?.player?.resume();
+  } else if (controller) {
+    // Paused before it knew its length, the preview player reloads, and would
+    // lose a seek sent now. previewNews sends it once the player is ready.
+    controller.after = { at, play: held.playing };
+    Object.assign(turntable, { playing: false, loading: true });
   }
   Object.assign(turntable, { position: at, stamp: Date.now() });
+  changed();
 }
 
 // Take the record off and go quiet.
@@ -448,6 +456,18 @@ async function startPreview(thisRequest, automatic) {
 function previewNews(source, data) {
   if (controller !== source || turntable.mode !== "preview" || turntable.stopped) return;
   if (data.playingURI && data.playingURI !== source.uri) return;
+
+  // A scratch was let go while the player was reloading.
+  if (source.after) {
+    if (!data.duration || data.isBuffering) return;
+    const { at, play } = source.after;
+    source.after = null;
+    source.seek(at / 1000);
+    if (play) source.player.resume();
+    Object.assign(turntable, { loading: false, duration: data.duration, stamp: Date.now() });
+    changed();
+    return;
+  }
 
   const nearEnd = data.duration && data.position >= data.duration - 700;
   const wrapped = turntable.playing && data.isPaused && data.position === 0
