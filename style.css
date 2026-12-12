@@ -10,7 +10,11 @@ html {
 }
 
 body {
-  background: #141211;
+  /* The painted wall fills the page, lit a little from the upper right. */
+  min-height: 100dvh;
+  background:
+    radial-gradient(90% 70% at 72% 0%, rgb(255 255 255 / 0.2), transparent 70%),
+    #95908b;
   color: #f1ece4;
   font-family: system-ui, "Segoe UI", sans-serif;
   padding: 0 clamp(1rem, 4vw, 3rem) 2.5rem;
@@ -510,17 +514,10 @@ h1 {
   color: #a39b90;
 }
 
-/* The wall, with wooden picture ledges that the records lean on */
+/* Wooden picture ledges on the wall, with the records leaning on them */
 
 .cabinet {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: clamp(0.5rem, 3vw, 2.5rem) 0.5rem 0.5rem;
-  border-radius: 6px;
-  background:
-    radial-gradient(120% 90% at 75% 0%, rgb(255 255 255 / 0.18), transparent 60%),
-    #95908b;
-  box-shadow: inset 0 0 60px rgb(0 0 0 / 0.18), 0 24px 60px rgb(0 0 0 / 0.6);
+  padding: clamp(0rem, 2vw, 1.5rem) 0 0;
 }
 
 /* Three records to a ledge; another ledge appears whenever one fills up. */
@@ -999,4 +996,18 @@ button.track:hover,
 .viewing :is(#add-album, #remove),
 .signed-out :is(#add-album, .add-space) {
   display: none;
+}
+
+/* The title area sits straight on the wall, so its plain text is dark. */
+header {
+  color: #15110e;
+}
+
+header :is(#count, .account-notes) {
+  color: #241f1b;
+}
+
+header #own-shelf {
+  color: #0b4a21;
+  font-weight: 600;
 }
