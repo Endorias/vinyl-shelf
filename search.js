@@ -1,5 +1,6 @@
-// Search Spotify for albums and put them on the shelf.
-// Spotify only allows searching while logged in (see account.js).
+// Search for albums and put them on the shelf. Only for people signed in.
+// Logged in to Spotify: Spotify's catalogue, playable in full.
+// Otherwise: Apple's catalogue, which needs no account but only has 30-second previews.
 
 const addDialog = document.getElementById("add-dialog");
 const searchInput = document.getElementById("search-input");
@@ -14,16 +15,24 @@ const MINUTES_PER_SIDE = 26; // roughly what fits on one side of an LP
 let searchRequest = 0; // goes up on every search, so late answers are ignored
 let nextOffset = 0;
 let typingTimer = null;
+let resultsFor = ""; // which catalogue and person the results on screen are for
 
 function openSearch() {
-  searchLogin.hidden = Boolean(tokens) || !spotifyAllowed();
-  searchInput.disabled = !tokens;
-  if (!tokens) {
-    searchStatus.textContent = spotifyAllowed()
-      ? "Log in with Spotify to search for albums."
-      : "Sign in to your profile, then log in with Spotify, to search for albums.";
+  if (!signedIn()) return;
+  const now = `${Boolean(tokens)} ${profileId}`;
+  if (now !== resultsFor) {
+    resultsFor = now;
+    searchRequest += 1;
+    searchInput.value = "";
+    searchResults.replaceChildren();
+    moreButton.hidden = true;
   }
-  else if (!searchResults.children.length) searchStatus.textContent = "Type an album or artist name.";
+  searchLogin.hidden = Boolean(tokens);
+  if (!searchResults.children.length) {
+    searchStatus.textContent = tokens
+      ? "Type an album or artist name."
+      : "Type an album or artist name. Without Spotify, albums you add play 30-second previews.";
+  }
   setBehind(true);
   addDialog.show(); // not showModal, so the turntable stays usable
 }
@@ -119,18 +128,70 @@ function describe(album) {
   };
 }
 
+// ---- The same from Apple, for when Spotify isn't connected ----
+
+async function askApple(path, parameters) {
+  let response;
+  try {
+    response = await fetch(`https://itunes.apple.com/${path}?${new URLSearchParams(parameters)}`);
+  } catch {
+    throw new Error("Couldn't reach Apple. Check your connection and try again.");
+  }
+  if (response.ok) return (await response.json()).results;
+  if ([403, 429].includes(response.status)) throw new Error("Too many searches. Wait a minute and try again.");
+  throw new Error(`Apple refused the search (error ${response.status}).`);
+}
+
+const describeApple = (album) => ({
+  title: cleanAlbumTitle(album.collectionName),
+  artist: album.artistName,
+  year: Number(album.releaseDate?.slice(0, 4)) || "",
+  cover: album.artworkUrl100?.replace("100x100bb", "600x600bb") ?? "",
+  link: album.collectionViewUrl,
+});
+
+async function fetchAppleRecord(album) {
+  const results = await askApple("lookup", { id: album.collectionId, entity: "song", limit: 200 });
+  const songs = results
+    .filter((item) => item.kind === "song")
+    .sort((a, b) => a.discNumber - b.discNumber || a.trackNumber - b.trackNumber);
+  if (!songs.some((song) => song.previewUrl)) throw new Error("There are no previews for this album.");
+  return {
+    ...describeApple(album),
+    sides: splitSides(songs.map((song) => ({
+      title: cleanTrackTitle(song.trackName),
+      ms: song.trackTimeMillis || 210_000,
+      id: song.previewUrl ?? "",
+    }))),
+  };
+}
+
 // ---- The search box ----
 
-function resultRow(album) {
-  const summary = describe(album);
+// One search result, from either catalogue.
+const spotifyResult = (album) => ({
+  summary: describe(album),
+  thumbnail: album.images.at(-1)?.url ?? "",
+  tracks: album.total_tracks,
+  fetch: () => fetchRecord(album.id),
+});
+
+const appleResult = (album) => ({
+  summary: describeApple(album),
+  thumbnail: album.artworkUrl100 ?? "",
+  tracks: album.trackCount,
+  fetch: () => fetchAppleRecord(album),
+});
+
+function resultRow({ summary, thumbnail, tracks, fetch: fetchFull }) {
   const item = document.createElement("li");
 
   const image = make("img");
-  image.src = album.images.at(-1)?.url ?? "";
+  image.src = thumbnail;
   image.alt = "";
 
   const text = make("span", "", "result-text");
-  const details = [summary.artist, summary.year, `${album.total_tracks} tracks`];
+  const details = [summary.artist, summary.year, `${tracks} tracks`];
   text.append(make("strong", summary.title), make("span", details.filter(Boolean).join(" · ")));
 
   const button = make("button", onShelf(summary) ? "On shelf" : "Add");
@@ -141,11 +202,12 @@ function resultRow(album) {
     button.disabled = true;
     button.textContent = "Adding…";
     try {
-      addRecord(await fetchRecord(album.id));
+      addRecord(await fetchFull());
       renderShelf();
       button.textContent = "On shelf";
       searchStatus.textContent =
-        `Added ${summary.title}. Its vinyl sides are estimated from the track lengths.`;
+        `Added ${summary.title}. Its vinyl sides are estimated from the track lengths.`
+        + (summary.link ? " It plays 30-second previews." : "");
     } catch (error) {
       button.disabled = false;
       button.textContent = "Add";
@@ -169,13 +231,22 @@ async function runSearch(offset = 0) {
 
   searchStatus.textContent = "Searching…";
   try {
-    const parameters = new URLSearchParams({ q: query, type: "album", limit: PAGE_SIZE, offset });
-    const { albums } = await askSpotify(`search?${parameters}`);
+    let found;
+    let more = false;
+    if (tokens) {
+      const parameters = new URLSearchParams({ q: query, type: "album", limit: PAGE_SIZE, offset });
+      const { albums } = await askSpotify(`search?${parameters}`);
+      found = albums.items.filter(Boolean).map(spotifyResult);
+      more = Boolean(albums.next);
+    } else {
+      const albums = await askApple("search", { term: query, media: "music", entity: "album", limit: 25 });
+      found = albums.map(appleResult);
+    }
     if (thisRequest !== searchRequest) return;
 
-    searchResults.append(...albums.items.filter(Boolean).map(resultRow));
+    searchResults.append(...found.map(resultRow));
     nextOffset = offset + PAGE_SIZE;
-    moreButton.hidden = !albums.next;
+    moreButton.hidden = !more;
     searchStatus.textContent = searchResults.children.length ? "" : "No albums found.";
   } catch (error) {
     if (thisRequest === searchRequest) searchStatus.textContent = error.message;

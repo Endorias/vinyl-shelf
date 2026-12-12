@@ -87,10 +87,11 @@ const isAlbum = (record) =>
   typeof record?.title === "string" &&
   typeof record.artist === "string" &&
   typeof record.cover === "string" &&
-  /^($|https:\/\/[a-z0-9.-]+\.(scdn\.co|spotifycdn\.com)\/)/.test(record.cover) &&
+  /^($|https:\/\/[a-z0-9.-]+\.(scdn\.co|spotifycdn\.com|mzstatic\.com)\/)/.test(record.cover) &&
   typeof record.sides === "object" &&
   record.sides !== null &&
-  Object.values(record.sides).every((tracks) => Array.isArray(tracks) && tracks.every(Array.isArray));
+  Object.values(record.sides).every((tracks) =>
+    Array.isArray(tracks) && tracks.every((track) => Array.isArray(track) && track.every((part) => typeof part === "string")));
 
 async function openSharedShelf() {
   const count = document.getElementById("count");

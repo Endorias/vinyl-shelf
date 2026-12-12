@@ -134,12 +134,17 @@ function showDeck() {
 
   const title = document.getElementById("deck-title");
   title.textContent = !record ? "Nothing on the turntable" : stopped ? record.title : track.title;
-  if (record && !stopped) title.href = `https://open.spotify.com/track/${track.id}`;
+  let link = "";
+  if (record && !stopped) {
+    if (!isClip(track.id)) link = `https://open.spotify.com/track/${track.id}`;
+    else if (String(record.link).startsWith("https://music.apple.com/")) link = record.link;
+  }
+  if (link) title.href = link;
   else title.removeAttribute("href");
 
   document.getElementById("deck-meta").textContent = message
     || (!record ? "Pick up a record and choose a track."
-      : [record.artist, `Side ${side}`, loading ? "Loading…" : mode === "preview" ? "Preview" : ""]
+      : [record.artist, `Side ${side}`, loading ? "Loading…" : mode === "preview" ? "Preview" : mode === "clip" ? "Apple preview" : ""]
         .filter(Boolean).join(" · "));
 
   playButton.disabled = !record || flipping;
@@ -148,7 +153,7 @@ function showDeck() {
   flipSideButton.disabled = !record || flipping || playableSides(record).length < 2;
 
   // Spotify's preview player has no volume control.
-  const locked = !fullSongsReady();
+  const locked = !fullSongsReady() && mode !== "clip";
   volumeSlider.disabled = locked;
   document.getElementById("volume-note").hidden = !locked; // so it doesn't just look broken
   volumeBox.title = locked

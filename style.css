@@ -957,6 +957,7 @@ button.track:hover,
   font-size: 0.85rem;
 }
 
-.viewing :is(#add-album, #remove) {
+.viewing :is(#add-album, #remove),
+.signed-out :is(#add-album, .add-space) {
   display: none;
 }

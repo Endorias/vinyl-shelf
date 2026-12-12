@@ -178,8 +178,10 @@ function showProfile(note) {
   profileButton.textContent = session ? "Sign out" : "Sign in";
   profileNote.textContent = note ?? (session ? `Signed in as ${session.email}` : "");
   document.getElementById("share-button").hidden = !session || shareLink !== null;
+  document.body.classList.toggle("signed-out", !signedIn()); // hides adding albums
+  if (!signedIn() && addDialog.open) closeSearch();
   // Signing in or out shows or hides the Spotify button.
-  if (accountButton.hidden === spotifyAllowed()) showAccount("Playing previews");
+  if (accountButton.hidden === signedIn()) showAccount("Playing previews");
 }
 
 // Back to the signed-out shelf, leaving nothing of yours playing or logged in.

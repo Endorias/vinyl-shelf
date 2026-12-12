@@ -26,13 +26,14 @@ let playbackErrors = 0; // since the last track was chosen
 
 const fullSongsReady = () => Boolean(tokens && sdkPlayer && deviceId);
 
-// Spotify is for people signed in to a profile (when profiles are set up at all).
-const spotifyAllowed = () => !profilesSetUp() || Boolean(session);
+// Spotify and adding albums are for people signed in to a profile
+// (or everyone, if profiles aren't set up and there is nothing to sign in to).
+const signedIn = () => !profilesSetUp() || Boolean(session);
 
 function showAccount(note) {
   accountButton.textContent = tokens ? "Log out of Spotify" : "Log in with Spotify";
-  accountButton.hidden = !spotifyAllowed();
-  accountNote.textContent = spotifyAllowed() ? note : "Playing previews. Sign in to connect Spotify.";
+  accountButton.hidden = !signedIn();
+  accountNote.textContent = signedIn() ? note : "Playing previews. Sign in to connect Spotify.";
   changed(); // the volume slider depends on being logged in
 }
 
@@ -232,6 +233,6 @@ window.addEventListener("DOMContentLoaded", async () => {
   showAccount("Playing previews");
   await finishLogin();
   if (!tokens) return;
-  if (spotifyAllowed()) connectPlayer();
+  if (signedIn()) connectPlayer();
   else logOut(); // a Spotify login left over without a profile
 });

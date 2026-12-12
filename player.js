@@ -2,6 +2,7 @@
 // It lives apart from the shelf, so music carries on while you browse.
 // Logged out: previews in Spotify's embedded player (no account or key needed).
 // Logged in (see account.js): full songs.
+// Albums added without Spotify (see search.js): Apple's previews, played here.
 // What the turntable looks like is in deck.js.
 
 const embed = document.getElementById("embed");
@@ -27,6 +28,10 @@ let spotifyApi = null; // promise of Spotify's iFrame API, loaded on first use
 let controller = null; // the embedded preview player
 let request = 0; // goes up on every choice, so late answers are ignored
 const listeners = [];
+const clip = new Audio(); // plays Apple's previews
+
+// Such a track carries the address of its preview where others have a Spotify id.
+const isClip = (id) => typeof id === "string" && id.startsWith("https://");
 
 const changed = () => listeners.forEach((listener) => listener());
 const currentTrack = () => turntable.tracks[turntable.index];
@@ -40,6 +45,7 @@ function setVolume(volume) {
   localStorage.setItem(scoped(VOLUME_KEY), volume);
   shelfChanged();
   sdkPlayer?.setVolume(volume);
+  clip.volume = volume;
 }
 
 // The songs on one side of a record that Spotify can play.
@@ -133,6 +139,9 @@ function togglePlay() {
   if (turntable.mode === "full") {
     sdkPlayer?.activateElement?.();
     sdkPlayer?.togglePlay();
+  } else if (turntable.mode === "clip") {
+    if (clip.paused) clip.play().catch(() => {});
+    else clip.pause();
   } else {
     controller?.togglePlay();
   }
@@ -155,6 +164,8 @@ function dropNeedle(share) {
   // Same song: move within it. A preview is only a clip, so scale to fit.
   if (turntable.mode === "full") {
     sdkPlayer?.seek(offset);
+  } else if (turntable.mode === "clip") {
+    if (clip.duration) clip.currentTime = (offset / turntable.tracks[index].ms) * clip.duration;
   } else if (turntable.duration) {
     controller?.seek((offset / turntable.tracks[index].ms) * turntable.duration / 1000);
   }
@@ -195,7 +206,8 @@ function startSong(index, offset = 0, automatic = false) {
     index, stopped: false, playing: false, loading: true, flipping: false,
     position: offset, duration: track.ms, message: "",
   });
-  if (fullSongsReady()) startFull(request, offset);
+  if (isClip(track.id)) startClip(request, offset);
+  else if (fullSongsReady()) startFull(request, offset);
   else startPreview(request, automatic);
   changed();
 }
@@ -387,4 +399,60 @@ function removeController() {
   controller = null;
   embed.replaceChildren();
   embed.hidden = true;
+  if (clip.hasAttribute("src")) {
+    clip.pause();
+    clip.removeAttribute("src");
+    clip.load();
+  }
 }
+
+// ---- Apple's previews ----
+
+function startClip(thisRequest, offset) {
+  if (turntable.mode === "full") sdkPlayer?.pause();
+  removeController();
+  turntable.mode = "clip";
+  turntable.position = 0;
+  turntable.duration = 0;
+  clip.src = currentTrack().id;
+  clip.volume = savedVolume();
+  // A preview is only a clip of the song, so a needle drop lands the same share of the way in.
+  const share = offset / currentTrack().ms;
+  clip.onloadedmetadata = share ? () => (clip.currentTime = share * clip.duration) : null;
+  clip.play().catch((error) => {
+    if (thisRequest !== request || error.name === "AbortError") return;
+    if (error.name !== "NotAllowedError") {
+      fail("Couldn't play this preview.");
+      return;
+    }
+    Object.assign(turntable, { loading: false, message: "Press play to hear it." });
+    changed();
+  });
+}
+
+const clipInUse = () => turntable.mode === "clip" && !turntable.stopped && clip.hasAttribute("src");
+
+function clipNews() {
+  if (!clipInUse()) return;
+  Object.assign(turntable, {
+    playing: !clip.paused, position: clip.currentTime * 1000,
+    duration: (clip.duration || 0) * 1000, stamp: Date.now(),
+  });
+  changed();
+}
+
+clip.addEventListener("playing", () => {
+  if (!clipInUse()) return;
+  Object.assign(turntable, { loading: false, message: "" });
+  clipNews();
+});
+clip.addEventListener("pause", clipNews);
+clip.addEventListener("timeupdate", clipNews);
+clip.addEventListener("ended", () => {
+  if (!clipInUse()) return;
+  if (turntable.index + 1 < turntable.tracks.length) startSong(turntable.index + 1, 0, true);
+  else endSide();
+});
+clip.addEventListener("error", () => {
+  if (clipInUse()) fail("Couldn't play this preview.");
+});
