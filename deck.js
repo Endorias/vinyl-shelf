@@ -1,0 +1,237 @@
+// The turntable at the top of the page: a spinning record and a tonearm.
+// Click the record to lower or lift the needle; drag the arm to choose where it lands.
+
+const deck = document.getElementById("deck");
+const turntableArt = document.getElementById("turntable-art");
+const vinyl = document.getElementById("vinyl");
+const grooves = document.getElementById("vinyl-bands");
+const labelArt = document.getElementById("vinyl-label");
+const arm = document.getElementById("tonearm");
+const playButton = document.getElementById("deck-play");
+const flipSideButton = document.getElementById("deck-flip");
+const volumeSlider = document.getElementById("volume");
+const volumeBox = document.getElementById("volume-box");
+const flipper = document.getElementById("vinyl-flip");
+let flipAnimation = null;
+
+// Measurements in the drawing's own units.
+const CENTRE = { x: 52, y: 52 };
+const PIVOT = { x: 110, y: 16 };
+const ARM_LENGTH = 66;
+const OUTER = 45; // radius where a side starts
+const INNER = 21; // and where it ends
+const REST_ANGLE = 91; // arm parked beside the record
+const RPM_DEGREES = (100 / 3) * 6; // 33⅓ turns a minute, in degrees a second
+
+const reach = Math.hypot(CENTRE.x - PIVOT.x, CENTRE.y - PIVOT.y);
+const toCentre = (Math.atan2(CENTRE.y - PIVOT.y, CENTRE.x - PIVOT.x) * 180) / Math.PI;
+
+// The arm angle that puts the needle a given distance from the middle.
+function armAngle(radius) {
+  const cosine = (reach ** 2 + ARM_LENGTH ** 2 - radius ** 2) / (2 * reach * ARM_LENGTH);
+  return toCentre - (Math.acos(cosine) * 180) / Math.PI;
+}
+
+// And the other way round.
+function needleRadius(angle) {
+  const turn = ((toCentre - angle) * Math.PI) / 180;
+  return Math.sqrt(reach ** 2 + ARM_LENGTH ** 2 - 2 * reach * ARM_LENGTH * Math.cos(turn));
+}
+
+let spin = 0; // how far round the record is
+let speed = 0;
+let angle = REST_ANGLE; // the arm
+let dragging = false;
+let frame = null;
+let lastFrame = 0;
+let shownSide = "";
+
+function targetAngle() {
+  if (turntable.stopped) return REST_ANGLE;
+  const { done, total } = sideProgress();
+  return armAngle(OUTER - (OUTER - INNER) * Math.min(done / total, 1));
+}
+
+// Move the record and arm a little; stop once nothing is changing.
+function animate(time) {
+  const seconds = Math.min((time - lastFrame) / 1000, 0.1);
+  lastFrame = time;
+
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const wanted = turntable.playing && !still ? RPM_DEGREES : 0;
+  speed += (wanted - speed) * Math.min(seconds * 3, 1); // spins up and runs down
+  spin = (spin + speed * seconds) % 360;
+  vinyl.setAttribute("transform", `rotate(${spin} ${CENTRE.x} ${CENTRE.y})`);
+
+  if (!dragging) angle += (targetAngle() - angle) * Math.min(seconds * 6, 1);
+  arm.setAttribute("transform", `rotate(${angle} ${PIVOT.x} ${PIVOT.y})`);
+
+  const settled = !turntable.playing && !dragging && speed < 1 && Math.abs(targetAngle() - angle) < 0.1;
+  frame = settled ? null : requestAnimationFrame(animate);
+}
+
+function wake() {
+  if (frame) return;
+  lastFrame = performance.now();
+  frame = requestAnimationFrame(animate);
+}
+
+// A ring for each gap between songs, like the grooves on a real record.
+function drawBands() {
+  const total = turntable.tracks.reduce((sum, track) => sum + track.ms, 0);
+  let done = 0;
+  grooves.replaceChildren(...turntable.tracks.slice(0, -1).map((track) => {
+    done += track.ms;
+    const ring = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    ring.setAttribute("cx", CENTRE.x);
+    ring.setAttribute("cy", CENTRE.y);
+    ring.setAttribute("r", OUTER - (OUTER - INNER) * (done / total));
+    return ring;
+  }));
+}
+
+// Lift the record off the platter, turn it over and set it back down.
+async function animateFlip(turnOver) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    turnOver();
+    return;
+  }
+  await wait(450); // first the arm swings out of the way and the record slows
+  if (!turntable.flipping) return;
+
+  const flat = "drop-shadow(0 0 0 rgb(0 0 0 / 0))";
+  const lifted = "drop-shadow(0 9px 5px rgb(0 0 0 / 0.7))";
+  flipAnimation = flipper.animate(
+    [
+      { transform: "translateY(0px) scale(1, 1)", filter: flat },
+      { transform: "translateY(-6px) scale(1.08, 1.08)", filter: lifted, offset: 0.25 },
+      { transform: "translateY(-8px) scale(1.08, 0.04)", filter: lifted, offset: 0.5 },
+      { transform: "translateY(-6px) scale(1.08, 1.08)", filter: lifted, offset: 0.75 },
+      { transform: "translateY(0px) scale(1, 1)", filter: flat },
+    ],
+    { duration: 1000, easing: "ease-in-out" }
+  );
+  const halfway = setTimeout(turnOver, 500);
+  // A cancelled animation rejects: something else was put on meanwhile.
+  await flipAnimation.finished.catch(() => clearTimeout(halfway));
+}
+
+function showDeck() {
+  const { record, side, stopped, playing, loading, flipping, mode, message } = turntable;
+  if (!flipping) flipAnimation?.cancel();
+  document.getElementById("vinyl-side").textContent = side;
+  const track = currentTrack();
+  const side_ = record ? `${recordKey(record)} ${side}` : "";
+  if (side_ !== shownSide) {
+    shownSide = side_;
+    drawBands();
+  }
+
+  deck.classList.toggle("empty-deck", !record);
+  deck.classList.toggle("needle-up", !playing);
+  if (record) labelArt.setAttribute("href", record.cover);
+  else labelArt.removeAttribute("href");
+
+  const title = document.getElementById("deck-title");
+  title.textContent = !record ? "Nothing on the turntable" : stopped ? record.title : track.title;
+  if (record && !stopped) title.href = `https://open.spotify.com/track/${track.id}`;
+  else title.removeAttribute("href");
+
+  document.getElementById("deck-meta").textContent = message
+    || (!record ? "Pick up a record and choose a track."
+      : [record.artist, `Side ${side}`, loading ? "Loading…" : mode === "preview" ? "Preview" : ""]
+        .filter(Boolean).join(" · "));
+
+  playButton.disabled = !record || flipping;
+  playButton.textContent = playing ? "❚❚" : "▶";
+  playButton.setAttribute("aria-label", playing ? "Pause" : "Play");
+  flipSideButton.disabled = !record || flipping || playableSides(record).length < 2;
+
+  // Spotify's preview player has no volume control.
+  const locked = !fullSongsReady();
+  volumeSlider.disabled = locked;
+  volumeBox.title = locked
+    ? "Volume works with full songs. For previews, use your computer's volume."
+    : "Volume";
+
+  markRows();
+  wake();
+}
+
+// Show on the back of the open sleeve which song the needle is on.
+function markRows() {
+  const { record, side, stopped, playing } = turntable;
+  const here = record && openRecord && !stopped && recordKey(record) === recordKey(openRecord);
+  for (const row of document.querySelectorAll("#tracklist button.track")) {
+    const chosen = Boolean(here && row.dataset.side === side && row.dataset.trackId === currentTrack().id);
+    row.classList.toggle("chosen", chosen);
+    row.classList.toggle("playing", chosen && playing);
+  }
+}
+
+// ---- The arm ----
+
+function pointerAngle(event) {
+  const point = new DOMPoint(event.clientX, event.clientY)
+    .matrixTransform(turntableArt.getScreenCTM().inverse());
+  const degrees = (Math.atan2(point.y - PIVOT.y, point.x - PIVOT.x) * 180) / Math.PI;
+  return Math.min(Math.max(degrees, REST_ANGLE), armAngle(INNER));
+}
+
+arm.addEventListener("pointerdown", (event) => {
+  if (!turntable.record || turntable.flipping) return;
+  event.preventDefault();
+  dragging = true;
+  arm.setPointerCapture(event.pointerId);
+  deck.classList.add("dragging");
+  wake();
+});
+
+arm.addEventListener("pointermove", (event) => {
+  if (dragging) angle = pointerAngle(event);
+});
+
+arm.addEventListener("pointerup", (event) => {
+  if (!dragging) return;
+  dragging = false;
+  deck.classList.remove("dragging");
+  const radius = needleRadius(pointerAngle(event));
+  if (radius > OUTER + 2) {
+    if (turntable.playing) togglePlay(); // parked off the record
+  } else {
+    dropNeedle(Math.min(Math.max((OUTER - radius) / (OUTER - INNER), 0), 1));
+  }
+  wake();
+});
+
+arm.addEventListener("pointercancel", () => {
+  dragging = false;
+  deck.classList.remove("dragging");
+  wake();
+});
+
+// The arrow keys nudge the needle for keyboard users.
+arm.addEventListener("keydown", (event) => {
+  const step = { ArrowLeft: -0.05, ArrowUp: -0.05, ArrowRight: 0.05, ArrowDown: 0.05 }[event.key];
+  if (!step || !turntable.record) return;
+  event.preventDefault();
+  const { done, total } = sideProgress();
+  dropNeedle(Math.min(Math.max(done / total + step, 0), 1));
+});
+
+// ---- Buttons ----
+
+vinyl.addEventListener("click", togglePlay);
+playButton.addEventListener("click", togglePlay);
+flipSideButton.addEventListener("click", () => flipRecord(animateFlip));
+volumeSlider.value = savedVolume();
+volumeSlider.addEventListener("input", () => setVolume(Number(volumeSlider.value)));
+
+// Pop-ups need to know how tall the deck is, so they can sit below it.
+new ResizeObserver(() => {
+  document.documentElement.style.setProperty("--deck-height", `${deck.offsetHeight}px`);
+}).observe(deck);
+
+listeners.push(showDeck);
+arm.setAttribute("transform", `rotate(${angle} ${PIVOT.x} ${PIVOT.y})`);
+window.addEventListener("DOMContentLoaded", showDeck);

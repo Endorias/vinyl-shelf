@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Only scripts from this site and Spotify may load, to protect the login.
+       'unsafe-eval' is there because Spotify's preview script stops working without it. -->
+  <meta http-equiv="Content-Security-Policy" content="
+    default-src 'self';
+    script-src 'self' 'unsafe-eval' https://open.spotify.com https://embed-cdn.spotifycdn.com https://sdk.scdn.co;
+    style-src 'self';
+    img-src 'self' https: data:;
+    connect-src 'self' https://*.supabase.co https://*.spotify.com wss://*.spotify.com https://*.scdn.co;
+    frame-src https://open.spotify.com https://sdk.scdn.co;
+    object-src 'none';
+    base-uri 'none';
+    form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Vinyl Shelf</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <section id="deck" class="empty-deck needle-up" aria-label="Record player">
+    <div class="deck-inner">
+      <svg id="turntable-art" viewBox="0 0 124 104">
+        <circle class="platter" cx="52" cy="52" r="50"/>
+        <g id="vinyl-flip"><g id="vinyl">
+          <circle class="vinyl-disc" cx="52" cy="52" r="48"/>
+          <circle class="vinyl-sheen" cx="52" cy="52" r="40"/>
+          <circle class="vinyl-sheen" cx="52" cy="52" r="32"/>
+          <path class="vinyl-glint" d="M52 9 A43 43 0 0 1 89 31"/>
+          <path class="vinyl-glint" d="M52 95 A43 43 0 0 1 15 73"/>
+          <g id="vinyl-bands"></g>
+          <circle class="label-plain" cx="52" cy="52" r="17"/>
+          <image id="vinyl-label" x="35" y="35" width="34" height="34" clip-path="circle(50%)"/>
+          <circle class="spindle" cx="52" cy="52" r="2"/>
+          <circle class="side-badge" cx="52" cy="62.5" r="5.5"/>
+          <text id="vinyl-side" x="52" y="65.2"></text>
+        </g></g>
+        <circle class="arm-base" cx="110" cy="16" r="9"/>
+        <g id="tonearm" tabindex="0" role="button" aria-label="Tonearm: drag it, or use the arrow keys, to move the needle">
+          <path class="arm-grab" d="M122 16 H182"/>
+          <path class="arm-rod" d="M101 16 H173"/>
+          <rect class="arm-weight" x="99" y="12.5" width="8" height="7" rx="1.5"/>
+          <rect class="arm-head" x="170" y="12.5" width="11" height="7" rx="1.5"/>
+        </g>
+        <circle class="arm-cap" cx="110" cy="16" r="3.5"/>
+      </svg>
+      <div class="deck-info">
+        <a id="deck-title" target="_blank" rel="noopener"></a>
+        <p id="deck-meta" role="status"></p>
+        <div class="deck-buttons">
+          <button type="button" id="deck-play" aria-label="Play">&#9654;</button>
+          <button type="button" id="deck-flip">Flip side</button>
+          <label id="volume-box">Vol <input type="range" id="volume" min="0" max="1" step="0.01" aria-label="Volume"></label>
+        </div>
+      </div>
+      <div id="embed" hidden></div>
+    </div>
+  </section>
+
+  <header>
+    <div>
+      <h1>Vinyl Shelf</h1>
+      <p id="count"></p>
+    </div>
+    <div class="account">
+      <button type="button" id="add-album">+ Add album</button>
+      <button type="button" id="account-button">Log in with Spotify</button>
+      <button type="button" id="profile-button">Sign in</button>
+      <div class="account-notes">
+        <p id="account-note" role="status"></p>
+        <p id="profile-note" role="status"></p>
+      </div>
+    </div>
+  </header>
+
+  <main class="cabinet">
+    <div id="shelf"></div>
+  </main>
+
+  <dialog id="detail" aria-labelledby="detail-title">
+    <div class="sleeve">
+      <div class="disc" aria-hidden="true"></div>
+      <div class="card">
+        <div class="face front">
+          <img id="detail-cover" alt="">
+        </div>
+        <div class="face back">
+          <h2 id="detail-title"></h2>
+          <p id="detail-meta"></p>
+          <div id="tracklist"></div>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <button type="button" id="play-side">Put on turntable</button>
+      <button type="button" id="flip">Flip over</button>
+      <button type="button" id="close">Put back</button>
+      <button type="button" id="remove">Remove</button>
+    </div>
+  </dialog>
+
+  <dialog id="setup" aria-labelledby="setup-title">
+    <form id="setup-form">
+      <h2 id="setup-title">Log in with Spotify</h2>
+      <p>Full songs need Spotify Premium and a one-time setup:</p>
+      <ol>
+        <li>Open the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify developer dashboard</a> and create an app.</li>
+        <li>Add this redirect URI exactly: <code id="redirect-uri"></code></li>
+        <li>Tick <em>Web API</em> and <em>Web Playback SDK</em>, then save.</li>
+        <li>Copy the app's Client ID and paste it below. You don't need the secret.</li>
+      </ol>
+      <label for="client-id">Client ID</label>
+      <input id="client-id" required pattern="\s*[0-9a-fA-F]{32}\s*" title="32 letters and numbers" autocomplete="off" spellcheck="false">
+      <div class="setup-buttons">
+        <button type="button" id="setup-cancel">Cancel</button>
+        <button type="submit">Log in</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="profile-dialog" aria-labelledby="profile-title">
+    <form id="profile-form">
+      <h2 id="profile-title">Your profile</h2>
+      <p>Sign in to keep your own shelf and volume on any device.</p>
+      <label for="email">Email</label>
+      <input type="email" id="email" required autocomplete="email">
+      <label for="password">Password (8 characters or more)</label>
+      <input type="password" id="password" required minlength="8" autocomplete="current-password">
+      <p id="profile-status" role="status"></p>
+      <div class="setup-buttons">
+        <button type="button" id="profile-cancel">Cancel</button>
+        <button type="submit" value="sign-in">Sign in</button>
+        <button type="submit" value="create">Create account</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="add-dialog" aria-labelledby="add-title">
+    <div class="add-head">
+      <h2 id="add-title">Add an album</h2>
+      <button type="button" id="search-close" aria-label="Close search">&times;</button>
+    </div>
+    <form id="search-form" role="search">
+      <input type="search" id="search-input" placeholder="Album or artist" aria-label="Search albums" autocomplete="off">
+    </form>
+    <p id="search-status" role="status"></p>
+    <button type="button" id="search-login" hidden>Log in with Spotify</button>
+    <ul id="search-results"></ul>
+    <button type="button" id="search-more" hidden>Show more</button>
+  </dialog>
+
+  <script src="records.js"></script>
+  <script src="config.js"></script>
+  <script src="collection.js"></script>
+  <script src="profile.js"></script>
+  <script src="player.js"></script>
+  <script src="account.js"></script>
+  <script src="deck.js"></script>
+  <script src="app.js"></script>
+  <script src="search.js"></script>
+</body>
+</html>

@@ -1,0 +1,940 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  /* Keeps the shelf from shifting when the popup hides the scrollbar. */
+  scrollbar-gutter: stable;
+}
+
+body {
+  background: #141211;
+  color: #f1ece4;
+  font-family: system-ui, "Segoe UI", sans-serif;
+  padding: 0 clamp(1rem, 4vw, 3rem) 2.5rem;
+}
+
+/* The record player, fixed to the top of the window */
+
+#deck {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin: 0 calc(-1 * clamp(1rem, 4vw, 3rem)) 1.5rem;
+  padding: 8px clamp(1rem, 4vw, 3rem);
+  border-bottom: 1px solid #37322e;
+  background: linear-gradient(#2a241f, #1b1816);
+  box-shadow: 0 8px 20px rgb(0 0 0 / 0.45);
+}
+
+.deck-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+#turntable-art {
+  flex: none;
+  width: 124px;
+  height: 104px;
+  overflow: visible;
+  touch-action: none;
+}
+
+.platter {
+  fill: #6f6a65;
+  stroke: #3a3531;
+  stroke-width: 2;
+}
+
+#vinyl {
+  cursor: pointer;
+}
+
+/* Flip about the middle of the record, not the corner of the drawing. */
+#vinyl-flip {
+  transform-box: view-box;
+  transform-origin: 52px 52px;
+}
+
+.side-badge {
+  fill: #f1ece4;
+}
+
+#vinyl-side {
+  fill: #141211;
+  font-size: 8px;
+  font-weight: 700;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.vinyl-disc {
+  fill: #0c0b0b;
+}
+
+.vinyl-sheen {
+  fill: none;
+  stroke: #1f1d1c;
+  stroke-width: 6;
+}
+
+.vinyl-glint {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.13);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+#vinyl-bands {
+  fill: none;
+  stroke: #4a4643;
+  stroke-width: 0.7;
+}
+
+.label-plain {
+  fill: #d9a441;
+}
+
+.spindle {
+  fill: #cfc8bf;
+}
+
+/* With no record on, only the bare platter shows. */
+.empty-deck #vinyl {
+  visibility: hidden;
+}
+
+.arm-base {
+  fill: #3a3531;
+}
+
+.arm-cap,
+.arm-weight {
+  fill: #b9b2a9;
+}
+
+#tonearm {
+  cursor: grab;
+  outline: none;
+}
+
+.dragging #tonearm {
+  cursor: grabbing;
+}
+
+.arm-grab {
+  stroke: transparent;
+  stroke-width: 16;
+}
+
+.arm-rod {
+  stroke: #d8d2c8;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.arm-head {
+  fill: #e8e2d8;
+  stroke: #6f6a65;
+  stroke-width: 0.6;
+  filter: drop-shadow(0 0 0.5px #000);
+  transition: filter 0.2s;
+}
+
+/* A lifted needle casts its shadow further away. */
+.needle-up .arm-head,
+.dragging .arm-head {
+  filter: drop-shadow(3px 4px 1.5px rgb(0 0 0 / 0.7));
+}
+
+#tonearm:focus-visible .arm-head {
+  fill: #d9a441;
+}
+
+.deck-info {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+#deck-title,
+#deck-meta {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#deck-title {
+  color: #f1ece4;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+#deck-meta {
+  color: #a39b90;
+  font-size: 0.8rem;
+}
+
+.deck-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+
+.deck-buttons button {
+  min-width: 2.5rem;
+  height: 2rem;
+  padding: 0 0.8rem;
+  border: 1px solid #5a5048;
+  border-radius: 999px;
+  background: #1f1c1a;
+  color: #f1ece4;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+}
+
+.deck-buttons button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+#volume-box {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #a39b90;
+  font-size: 0.8rem;
+}
+
+#volume {
+  width: 110px;
+  accent-color: #1db954;
+}
+
+#volume:disabled {
+  opacity: 0.4;
+}
+
+#embed {
+  flex: 1 1 260px;
+  max-width: 360px;
+  height: 80px;
+}
+
+#embed[hidden] {
+  display: none;
+}
+
+#embed iframe {
+  display: block;
+  border-radius: 12px;
+}
+
+header {
+  padding-top: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 1200px;
+  margin: 0 auto 1.5rem;
+}
+
+.account {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.account button {
+  white-space: nowrap;
+}
+
+.account-notes {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  column-gap: 0.5rem;
+  color: #a39b90;
+  font-size: 0.8rem;
+  text-align: right;
+}
+
+#profile-note:not(:empty)::before {
+  content: "·";
+  margin-right: 0.5rem;
+}
+
+#account-button,
+#add-album,
+#profile-button,
+#search-login,
+#search-more,
+.setup-buttons button {
+  padding: 0.5rem 1.1rem;
+  border: 1px solid #5a5048;
+  border-radius: 999px;
+  background: #1f1c1a;
+  color: #f1ece4;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+#account-button:hover,
+#add-album:hover,
+#profile-button:hover,
+#search-login:hover,
+#search-more:hover,
+.setup-buttons button:hover {
+  border-color: #1db954;
+}
+
+#profile-status:not(:empty) {
+  margin-bottom: 0.75rem;
+  color: #f0b45a;
+}
+
+/* Album search box */
+
+#add-dialog {
+  width: min(560px, calc(100vw - 2rem));
+  max-height: min(720px, calc(100dvh - var(--deck-height, 120px) - 2rem));
+  position: fixed;
+  top: calc(var(--deck-height, 120px) + 1rem);
+  left: 0;
+  right: 0;
+  z-index: 10;
+  margin: 0 auto;
+  box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.75);
+  padding: 1.5rem;
+  border: 1px solid #37322e;
+  border-radius: 10px;
+  background: #1f1c1a;
+  color: #f1ece4;
+}
+
+#add-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.add-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+#search-close {
+  border: 0;
+  background: none;
+  color: #a39b90;
+  cursor: pointer;
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+#search-input {
+  width: 100%;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid #5a5048;
+  border-radius: 8px;
+  background: #0f0d0c;
+  color: inherit;
+  font: inherit;
+}
+
+#search-status {
+  color: #a39b90;
+  font-size: 0.85rem;
+}
+
+#search-status:empty,
+#search-login[hidden],
+#search-more[hidden] {
+  display: none;
+}
+
+#search-login,
+#search-more {
+  align-self: center;
+  flex: none;
+}
+
+#search-results {
+  min-height: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+#search-results li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.25rem 0.5rem 0;
+  border-bottom: 1px solid #302c29;
+}
+
+#search-results img {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 2px;
+  background: #2b2725;
+}
+
+.result-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.result-text strong,
+.result-text span {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.result-text span {
+  color: #a39b90;
+  font-size: 0.8rem;
+}
+
+#search-results button {
+  flex: none;
+  min-width: 5.5rem;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid #1db954;
+  border-radius: 999px;
+  background: none;
+  color: #1ed760;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+#search-results button:disabled {
+  border-color: #5a5048;
+  color: #a39b90;
+  cursor: default;
+}
+
+/* Login setup box */
+
+:is(#setup, #profile-dialog) {
+  width: min(480px, calc(100vw - 2rem));
+  margin: auto;
+  padding: 1.5rem;
+  border: 1px solid #37322e;
+  border-radius: 10px;
+  background: #1f1c1a;
+  color: #f1ece4;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+:is(#setup, #profile-dialog)::backdrop {
+  background: rgb(0 0 0 / 0.75);
+}
+
+:is(#setup, #profile-dialog) ol {
+  margin: 0.75rem 0 1rem 1.25rem;
+  list-style: decimal;
+}
+
+:is(#setup, #profile-dialog) li {
+  border: 0;
+  padding: 0.15rem 0;
+}
+
+:is(#setup, #profile-dialog) a {
+  color: #1ed760;
+}
+
+:is(#setup, #profile-dialog) code {
+  display: block;
+  margin-top: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  background: #0f0d0c;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+:is(#setup, #profile-dialog) input {
+  display: block;
+  width: 100%;
+  margin: 0.25rem 0 1rem;
+  padding: 0.5rem;
+  border: 1px solid #5a5048;
+  border-radius: 6px;
+  background: #0f0d0c;
+  color: inherit;
+  font: inherit;
+}
+
+.setup-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.setup-buttons button {
+  white-space: nowrap;
+}
+
+h1 {
+  font-size: 2rem;
+  letter-spacing: -0.02em;
+}
+
+#count {
+  color: #a39b90;
+}
+
+/* The wooden shelf unit */
+
+.cabinet {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 14px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #6b4425, #8a5b33 50%, #6b4425);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.6);
+}
+
+#shelf {
+  --size: min(190px, 38vw);
+  --headroom: 40px;
+  --front: 54px;
+  --stand: calc(var(--headroom) + var(--size));
+  --row: calc(var(--stand) + var(--front));
+
+  display: grid;
+  grid-template-columns: repeat(auto-fill, var(--size));
+  grid-auto-rows: var(--row);
+  justify-content: space-evenly;
+  column-gap: 1rem;
+
+  /* Wood grain, then one back wall and plank per row. */
+  background:
+    repeating-linear-gradient(90deg,
+      transparent 0 7px, rgb(0 0 0 / 0.07) 7px 9px,
+      transparent 9px 23px, rgb(255 255 255 / 0.025) 23px 26px,
+      transparent 26px 41px),
+    repeating-linear-gradient(to bottom,
+      #120c08 0,
+      #2c1f15 36px,
+      #2c1f15 calc(var(--stand) - 10px),
+      #c08c58 calc(var(--stand) - 10px),
+      #a87646 var(--stand),
+      #e0b17c var(--stand),
+      #855630 calc(var(--stand) + 3px),
+      #66411f calc(var(--row) - 7px),
+      #2b1a0d calc(var(--row) - 7px),
+      #2b1a0d var(--row));
+}
+
+.empty-sleeve {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 2px dashed #8a6a48;
+  border-radius: 2px;
+  color: #c9a477;
+  font-size: 3rem;
+}
+
+.add-space:hover .empty-sleeve,
+.add-space:focus-visible .empty-sleeve {
+  border-color: #ecd3b3;
+  color: #fff4e2;
+}
+
+.record {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+.slot {
+  display: block;
+  width: var(--size);
+  height: var(--size);
+  margin-top: var(--headroom);
+}
+
+.slot img,
+.front img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 2px;
+  background: #2b2725;
+  box-shadow: 3px 0 0 rgb(0 0 0 / 0.35), 0 6px 16px rgb(0 0 0 / 0.55);
+}
+
+.slot img {
+  transform-origin: bottom left;
+  transition: transform 0.2s;
+}
+
+.record:hover img,
+.record:focus-visible img {
+  transform: translateY(-12px) rotate(-2deg);
+}
+
+/* The gap left behind while a record is in your hands */
+.slot.empty {
+  visibility: hidden;
+}
+
+.plate {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  height: var(--front);
+  padding-bottom: 4px;
+  text-align: center;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.8);
+}
+
+.plate strong,
+.plate span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.plate strong {
+  color: #fff4e2;
+  font-size: 0.85rem;
+}
+
+.plate span {
+  color: #ecd3b3;
+  font-size: 0.75rem;
+}
+
+/* The record in your hands: a see-through layer under the deck */
+
+#detail {
+  --sleeve: min(520px, calc((100vw - 2rem) / 1.2), calc(100dvh - var(--deck-height, 120px) - 6rem));
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  margin: 0;
+  padding: var(--deck-height, 120px) 0 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  border: 0;
+  background: rgb(0 0 0 / 0);
+  color: inherit;
+  transition: background-color 0.35s;
+}
+
+#detail[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+}
+
+#detail.shown {
+  background: rgb(0 0 0 / 0.8);
+}
+
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+
+.sleeve {
+  position: relative;
+  flex: none;
+  width: var(--sleeve);
+  height: var(--sleeve);
+  /* room on the right for the disc */
+  margin-right: calc(var(--sleeve) * 0.18);
+  perspective: 1600px;
+}
+
+.card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transition: transform 0.6s ease-in-out;
+}
+
+.flipped .card {
+  transform: rotateY(180deg);
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+}
+
+/* Only the side facing you can be clicked or scrolled. */
+.back,
+.flipped .front {
+  pointer-events: none;
+}
+
+.flipped .back {
+  pointer-events: auto;
+}
+
+/* Back of the sleeve: printed card */
+
+.back {
+  transform: rotateY(180deg);
+  overflow: auto;
+  padding: 6%;
+  border-radius: 2px;
+  background: #ece3d1;
+  color: #26201a;
+  box-shadow: 0 20px 45px rgb(0 0 0 / 0.55);
+  font-size: clamp(11px, calc(var(--sleeve) / 36), 15px);
+}
+
+.back h2 {
+  font-size: 1.7em;
+  line-height: 1.15;
+}
+
+#detail-meta {
+  margin-top: 0.25em;
+  padding-bottom: 0.75em;
+  border-bottom: 2px solid #26201a;
+  color: #5d5347;
+}
+
+/* Sides sit next to each other when there is room. */
+#tracklist {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13em, 1fr));
+  column-gap: 2em;
+}
+
+#tracklist h3 {
+  margin: 1em 0 0.25em;
+  color: #8a4b12;
+  font-size: 0.85em;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+ol {
+  list-style: none;
+}
+
+li {
+  border-bottom: 1px solid #cfc3ab;
+}
+
+.track {
+  display: flex;
+  gap: 0.6em;
+  width: 100%;
+  padding: 0.28em 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.track {
+  cursor: pointer;
+}
+
+button.track:hover,
+.track.chosen {
+  background: #ddd0b6;
+}
+
+.track.chosen .name {
+  font-weight: 700;
+}
+
+.track.playing .number {
+  color: #137a38;
+  font-weight: 700;
+}
+
+.track.playing .number::before {
+  content: "▶ ";
+  font-size: 0.75em;
+}
+
+.number {
+  flex: none;
+  min-width: 2.6em;
+  color: #6f6455;
+}
+
+.length {
+  margin-left: auto;
+  color: #6f6455;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The disc slides out once the sleeve has settled */
+
+.disc {
+  position: absolute;
+  inset: 3%;
+  visibility: hidden;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #141211 0 2%, #d9a441 2.5% 17%, transparent 17.5%),
+    repeating-radial-gradient(circle, #0b0b0b 0 2px, #222 3px 4px);
+  transition: transform 0.25s ease-in, visibility 0s 0.25s;
+}
+
+.sliding .disc {
+  visibility: visible;
+  transform: translateX(22%);
+  transition: transform 0.5s ease-out;
+}
+
+.controls {
+  display: flex;
+  gap: 0.75rem;
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+
+.shown .controls {
+  opacity: 1;
+}
+
+.controls button {
+  padding: 0.5rem 1.1rem;
+  border: 1px solid #5a5048;
+  border-radius: 999px;
+  background: #1f1c1a;
+  color: #f1ece4;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.controls button:hover {
+  border-color: #d9a441;
+}
+
+.controls #remove.sure {
+  border-color: #e0604c;
+  color: #ff8b76;
+}
+
+/* Phones: turntable and buttons side by side, so the deck stays short. */
+@media (max-width: 680px) {
+  .deck-inner {
+    gap: 0.5rem 0.75rem;
+  }
+
+  #turntable-art {
+    width: 100px;
+    height: 84px;
+  }
+
+  .deck-info {
+    flex-basis: 0;
+  }
+
+  .deck-buttons {
+    gap: 0.35rem;
+    margin-top: 0.25rem;
+  }
+
+  #volume {
+    width: 80px;
+  }
+
+  #embed {
+    flex-basis: 100%;
+  }
+
+  .controls {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0 0.5rem;
+  }
+
+  .controls button {
+    white-space: nowrap;
+  }
+
+  .account {
+    width: 100%;
+    gap: 0.4rem;
+  }
+
+  /* by id, to beat the desktop button styles */
+  #add-album,
+  #account-button,
+  #profile-button {
+    flex: 1 1 auto;
+    padding-inline: 0.6rem;
+    font-size: 0.85rem;
+  }
+
+  .account-notes {
+    display: block; /* one status per line, so no dot between them */
+    text-align: left;
+  }
+
+  #profile-note:not(:empty)::before {
+    content: none;
+  }
+
+  .setup-buttons {
+    gap: 0.4rem;
+  }
+
+  .setup-buttons button {
+    flex: 1 1 auto;
+    padding-inline: 0.6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::backdrop {
+    transition: none !important;
+  }
+}
