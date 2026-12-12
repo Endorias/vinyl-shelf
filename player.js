@@ -321,12 +321,19 @@ function showState(news) {
 // ---- Previews ----
 
 // Spotify's embedded player plays whole songs to anyone signed in at spotify.com,
-// even after "Log out" here. A "credentialless" frame gets no cookies or storage,
-// so it only ever plays previews. (Chrome and Edge; others ignore it.)
+// even after "Log out" here. So it is kept away from that sign-in:
+// - Chrome and Edge: a "credentialless" frame gets no cookies or storage.
+// - Firefox, Zen and Safari don't have that, and Firefox itself asks for the sign-in
+//   when the player's play button is pressed. A sandbox that leaves out
+//   "allow-storage-access-by-user-activation" makes the browser refuse.
+const [guard, guardValue] = "credentialless" in HTMLIFrameElement.prototype
+  ? ["credentialless", ""]
+  : ["sandbox", "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"];
+
 new MutationObserver(() => {
-  for (const frame of embed.querySelectorAll("iframe:not([credentialless])")) {
-    frame.setAttribute("credentialless", "");
-    if (frame.src) frame.src = frame.getAttribute("src"); // load again without them
+  for (const frame of embed.querySelectorAll(`iframe:not([${guard}])`)) {
+    frame.setAttribute(guard, guardValue);
+    if (frame.src) frame.src = frame.getAttribute("src"); // load again, guarded
   }
 }).observe(embed, { childList: true, subtree: true });
 

@@ -194,11 +194,13 @@ function connectPlayer() {
 // Shut the full-song player down (which also stops it skipping) until a reload.
 function usePreviewsInstead() {
   if (!sdkPlayer) return;
+  const interrupted = turntable.record && !turntable.stopped;
   deviceId = null;
-  stopMusic("Full song failed. Choose a track again for a preview.");
+  sdkPlayer.pause();
   sdkPlayer.disconnect();
   sdkPlayer = null;
   showAccount("This browser can't play full songs, so you're hearing previews. Try Edge or Chrome.");
+  if (interrupted) startSong(turntable.index); // carry on with the preview
 }
 
 // ---- Buttons ----
