@@ -217,6 +217,35 @@ function fail(message) {
   changed();
 }
 
+// Ask Spotify to play this side on our player. Null if it couldn't be asked.
+async function askToPlay(thisRequest, offset) {
+  try {
+    const token = await getToken();
+    if (!token || thisRequest !== request) return null;
+    return await fetch(`https://api.spotify.com/v1/me/player/play?device_id=${deviceId}`, {
+      method: "PUT",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        // Only this side, so it stops at the end like a record does.
+        uris: turntable.tracks.map((track) => `spotify:track:${track.id}`),
+        offset: { position: turntable.index },
+        position_ms: offset,
+      }),
+    });
+  } catch {
+    return null; // no connection
+  }
+}
+
+// Spotify can forget the browser's player (after the computer sleeps, say): connect it again.
+async function reconnectPlayer() {
+  if (!sdkPlayer) return;
+  deviceId = null;
+  sdkPlayer.disconnect();
+  await sdkPlayer.connect();
+  for (let tries = 0; tries < 20 && !deviceId; tries += 1) await wait(250);
+}
+
 async function startFull(thisRequest, offset) {
   // Browsers only allow sound that starts from a click, so say so right away.
   sdkPlayer.activateElement?.();
@@ -224,23 +253,17 @@ async function startFull(thisRequest, offset) {
   turntable.mode = "full";
   playbackErrors = 0;
 
-  let response = null;
-  try {
-    const token = await getToken();
-    if (token && thisRequest === request) {
-      response = await fetch(`https://api.spotify.com/v1/me/player/play?device_id=${deviceId}`, {
-        method: "PUT",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          // Only this side, so it stops at the end like a record does.
-          uris: turntable.tracks.map((track) => `spotify:track:${track.id}`),
-          offset: { position: turntable.index },
-          position_ms: offset,
-        }),
-      });
-    }
-  } catch {
-    // no connection: reported below
+  let response = await askToPlay(thisRequest, offset);
+  // 404 means Spotify no longer knows this player.
+  if (response?.status === 404 && thisRequest === request) {
+    await reconnectPlayer();
+    if (deviceId && thisRequest === request) response = await askToPlay(thisRequest, offset);
+  }
+  // Say what Spotify said, so a failure can be tracked down.
+  let why = "";
+  if (response && !response.ok) {
+    const reason = (await response.json().catch(() => null))?.error?.message;
+    why = ` (Spotify ${response.status}${reason ? `: ${reason}` : ""})`;
   }
 
   if (thisRequest !== request) {
@@ -251,7 +274,7 @@ async function startFull(thisRequest, offset) {
   if (!response?.ok) {
     fail(response?.status === 403
       ? "Spotify refused. Full songs need Premium."
-      : "Couldn't start the song. Please try again.");
+      : `Couldn't start the song. Please try again.${why}`);
     return;
   }
   keepRecordOrder();
