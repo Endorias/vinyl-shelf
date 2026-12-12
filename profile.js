@@ -1,5 +1,5 @@
 // Sign-in and profiles, kept in Supabase (set your project up in config.js).
-// Each person's shelf and volume are saved to their own row, which the database
+// Each person's shelf, volume and vinyl design are saved to their own row, which the database
 // rules let nobody else read. Signed out, everything stays in this browser.
 
 const SESSION_KEY = "vinylShelf.session";
@@ -90,6 +90,7 @@ const shelfData = (owner) => ({
   added: readList(ADDED_KEY, owner),
   removed: readList(REMOVED_KEY, owner),
   volume: savedVolume(owner),
+  vinyl: savedVinyl(owner),
 });
 
 // Put a copy from the database into this browser, without counting it as a change.
@@ -97,6 +98,7 @@ function keepCopy(data) {
   localStorage.setItem(scoped(ADDED_KEY), JSON.stringify(data.added ?? []));
   localStorage.setItem(scoped(REMOVED_KEY), JSON.stringify(data.removed ?? []));
   localStorage.setItem(scoped(VOLUME_KEY), data.volume ?? 0.8);
+  localStorage.setItem(scoped(VINYL_KEY), JSON.stringify(tidyVinyl(data.vinyl)));
   localStorage.setItem(scoped(LOADED_KEY), "1");
 }
 
@@ -104,6 +106,7 @@ function keepCopy(data) {
 function applyProfile() {
   if (detail.open) putAway();
   renderShelf();
+  showVinyl();
   volumeSlider.value = savedVolume();
   sdkPlayer?.setVolume(savedVolume());
 }
@@ -175,8 +178,12 @@ shelfChanged = () => {
 // ---- Signing in and out ----
 
 function showProfile(note) {
-  profileButton.textContent = session ? "Sign out" : "Sign in";
-  profileNote.textContent = note ?? (session ? `Signed in as ${session.email}` : "");
+  profileButton.hidden = Boolean(session); // signing out is in Settings
+  profileNote.textContent = note ?? ""; // only news worth seeing straight away
+  document.getElementById("who").textContent = session ? `Signed in as ${session.email}` : "";
+  document.getElementById("profile-settings").hidden = !session;
+  document.getElementById("settings-button").hidden = !signedIn();
+  if (!signedIn() && settingsDialog.open) settingsDialog.close();
   document.getElementById("share-button").hidden = !session || shareLink !== null;
   document.body.classList.toggle("signed-out", !signedIn()); // hides adding albums
   if (!signedIn() && addDialog.open) closeSearch();
@@ -189,7 +196,7 @@ function leaveProfile(note) {
   clearTimeout(saveTimer);
   // Unsaved changes stay here until you sign in again.
   if (!localStorage.getItem(scoped(UNSAVED_KEY))) {
-    for (const key of [ADDED_KEY, REMOVED_KEY, VOLUME_KEY, LOADED_KEY]) {
+    for (const key of [ADDED_KEY, REMOVED_KEY, VOLUME_KEY, VINYL_KEY, LOADED_KEY]) {
       localStorage.removeItem(scoped(key));
     }
   }
@@ -240,10 +247,6 @@ async function enterProfile(createAccount) {
 }
 
 profileButton.addEventListener("click", () => {
-  if (session) {
-    signOut();
-    return;
-  }
   const ready = profilesSetUp();
   profileStatus.textContent = ready ? "" : "Profiles aren't set up yet: add your Supabase address and key to config.js.";
   for (const field of profileForm.querySelectorAll("input, button[type=submit]")) field.disabled = !ready;

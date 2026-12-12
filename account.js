@@ -30,10 +30,15 @@ const fullSongsReady = () => Boolean(tokens && sdkPlayer && deviceId);
 // (or everyone, if profiles aren't set up and there is nothing to sign in to).
 const signedIn = () => !profilesSetUp() || Boolean(session);
 
+// Everyday news stays in Settings; anything else also shows under the title.
+const EVERYDAY = ["", "Playing previews", "Connecting to Spotify…", "Logged in: full songs"];
+
 function showAccount(note) {
   accountButton.textContent = tokens ? "Log out of Spotify" : "Log in with Spotify";
   accountButton.hidden = !signedIn();
-  accountNote.textContent = signedIn() ? note : "Playing previews. Sign in to connect Spotify.";
+  document.getElementById("spotify-status").textContent = note || "Playing previews";
+  accountNote.textContent = !signedIn() ? "Playing previews. Sign in to connect Spotify."
+    : EVERYDAY.includes(note) ? "" : note;
   changed(); // the volume slider depends on being logged in
 }
 

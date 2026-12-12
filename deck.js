@@ -182,6 +182,7 @@ function showDeck() {
     ? "Volume works with full songs. For previews, use your computer's volume."
     : "Volume";
 
+  showVinyl();
   markRows();
   wake();
 }

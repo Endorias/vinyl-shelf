@@ -264,7 +264,7 @@ card.addEventListener("click", (event) => {
 
 // Esc puts the record back.
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && detail.open && !document.querySelector("#add-dialog[open], #setup[open], #profile-dialog[open], #share-dialog[open]")) {
+  if (event.key === "Escape" && detail.open && !document.querySelector("#add-dialog[open], #settings[open], #setup[open], #profile-dialog[open], #share-dialog[open]")) {
     event.preventDefault();
     closeRecord();
   }

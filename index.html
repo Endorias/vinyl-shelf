@@ -18,7 +18,7 @@
     form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Vinyl Shelf</title>
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
   <header>
@@ -30,7 +30,7 @@
     <div class="account">
       <button type="button" id="add-album">+ Add album</button>
       <button type="button" id="share-button" hidden>Share</button>
-      <button type="button" id="account-button">Log in with Spotify</button>
+      <button type="button" id="settings-button" hidden>Settings</button>
       <button type="button" id="profile-button">Sign in</button>
       <div class="account-notes">
         <p id="account-note" role="status"></p>
@@ -47,6 +47,7 @@
           <g id="vinyl-flip"><g id="vinyl">
             <title>Click to play or pause, drag to scratch</title>
             <circle class="vinyl-disc" cx="52" cy="52" r="48"/>
+            <image id="vinyl-art" x="4" y="4" width="96" height="96" clip-path="circle(50%)"/>
             <circle class="vinyl-sheen" cx="52" cy="52" r="40"/>
             <circle class="vinyl-sheen" cx="52" cy="52" r="32"/>
             <path class="vinyl-glint" d="M52 9 A43 43 0 0 1 89 31"/>
@@ -114,6 +115,48 @@
     </div>
   </dialog>
 
+  <dialog id="settings" aria-labelledby="settings-title">
+    <h2 id="settings-title">Settings</h2>
+    <section id="profile-settings" hidden>
+      <h3>Account</h3>
+      <div class="setting-row">
+        <p id="who"></p>
+        <button type="button" id="sign-out">Sign out</button>
+      </div>
+    </section>
+    <section>
+      <h3>Spotify</h3>
+      <div class="setting-row">
+        <p id="spotify-status" role="status"></p>
+        <button type="button" id="account-button">Log in with Spotify</button>
+      </div>
+    </section>
+    <section>
+      <h3>Your vinyl</h3>
+      <div class="designer">
+        <svg class="vinyl-preview" viewBox="0 0 96 96" aria-hidden="true">
+          <image id="preview-art" width="96" height="96" clip-path="circle(50%)"/>
+          <circle class="vinyl-sheen" cx="48" cy="48" r="40"/>
+          <circle class="vinyl-sheen" cx="48" cy="48" r="31"/>
+          <circle class="label-plain" cx="48" cy="48" r="16"/>
+          <circle class="spindle" cx="48" cy="48" r="2"/>
+        </svg>
+        <div class="vinyl-choices">
+          <fieldset id="patterns"><legend>Pattern</legend></fieldset>
+          <fieldset><legend>Color</legend>
+            <label class="own-color"><input type="color" id="own-color"> Your own</label>
+          </fieldset>
+          <fieldset id="second-color"><legend>Second color</legend>
+            <label class="own-color"><input type="color" id="own-color2"> Your own</label>
+          </fieldset>
+        </div>
+      </div>
+    </section>
+    <div class="setup-buttons">
+      <button type="button" id="settings-close">Done</button>
+    </div>
+  </dialog>
+
   <dialog id="setup" aria-labelledby="setup-title">
     <form id="setup-form">
       <h2 id="setup-title">Log in with Spotify</h2>
@@ -136,7 +179,7 @@
   <dialog id="profile-dialog" aria-labelledby="profile-title">
     <form id="profile-form">
       <h2 id="profile-title">Your profile</h2>
-      <p>Sign in to keep your own shelf and volume on any device.</p>
+      <p>Sign in to keep your own shelf, volume and vinyl design on any device.</p>
       <label for="email">Email</label>
       <input type="email" id="email" required autocomplete="email">
       <label for="password">Password (8 characters or more)</label>
@@ -180,16 +223,17 @@
 
   <!-- Raise the ?v= number here and on style.css whenever you change one of these
        files, so a browser never carries on with an old copy after an update. -->
-  <script src="records.js?v=11"></script>
-  <script src="config.js?v=11"></script>
-  <script src="collection.js?v=11"></script>
-  <script src="profile.js?v=11"></script>
-  <script src="player.js?v=11"></script>
-  <script src="account.js?v=11"></script>
-  <script src="scratch.js?v=11"></script>
-  <script src="deck.js?v=11"></script>
-  <script src="app.js?v=11"></script>
-  <script src="search.js?v=11"></script>
-  <script src="share.js?v=11"></script>
+  <script src="records.js?v=12"></script>
+  <script src="config.js?v=12"></script>
+  <script src="collection.js?v=12"></script>
+  <script src="profile.js?v=12"></script>
+  <script src="player.js?v=12"></script>
+  <script src="account.js?v=12"></script>
+  <script src="scratch.js?v=12"></script>
+  <script src="vinyl.js?v=12"></script>
+  <script src="deck.js?v=12"></script>
+  <script src="app.js?v=12"></script>
+  <script src="search.js?v=12"></script>
+  <script src="share.js?v=12"></script>
 </body>
 </html>
