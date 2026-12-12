@@ -90,7 +90,11 @@ h2,
 }
 
 #vinyl {
-  cursor: pointer;
+  cursor: grab;
+}
+
+.scratching #vinyl {
+  cursor: grabbing;
 }
 
 /* Flip about the middle of the record, not the corner of the drawing. */

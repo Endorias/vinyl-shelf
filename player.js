@@ -172,6 +172,35 @@ function dropNeedle(share) {
   if (!turntable.playing) togglePlay();
 }
 
+// A hand on the record holds the song where it is. Null if there's nothing to hold.
+function holdRecord() {
+  if (turntable.stopped || turntable.flipping || turntable.loading) return null;
+  const held = { request, playing: turntable.playing, position: songPosition(), duration: turntable.duration };
+  if (held.playing) {
+    if (turntable.mode === "full") sdkPlayer?.pause();
+    else if (turntable.mode === "clip") clip.pause();
+    else controller?.player?.pause();
+  }
+  return held;
+}
+
+// Letting go carries on from wherever the record was turned to.
+function releaseRecord(held, position) {
+  if (held.request !== request || turntable.stopped || !held.duration) return; // something else happened
+  const at = Math.round(Math.max(0, Math.min(position, held.duration - 1000)));
+  if (turntable.mode === "full") {
+    sdkPlayer?.seek(at);
+    if (held.playing) sdkPlayer?.resume();
+  } else if (turntable.mode === "clip") {
+    clip.currentTime = at / 1000;
+    if (held.playing) clip.play().catch(() => {});
+  } else {
+    controller?.seek(at / 1000);
+    if (held.playing) controller?.player?.resume();
+  }
+  Object.assign(turntable, { position: at, stamp: Date.now() });
+}
+
 // Take the record off and go quiet.
 function stopMusic(message = "") {
   request += 1;

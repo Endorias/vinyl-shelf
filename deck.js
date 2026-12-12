@@ -1,5 +1,6 @@
 // The turntable above the shelves: a spinning record and a tonearm.
-// Click the record to lower or lift the needle; drag the arm to choose where it lands.
+// Click the record to lower or lift the needle, drag it to scratch;
+// drag the arm to choose where the needle lands.
 
 const deck = document.getElementById("deck");
 const turntableArt = document.getElementById("turntable-art");
@@ -42,6 +43,7 @@ let spin = 0; // how far round the record is
 let speed = 0;
 let angle = REST_ANGLE; // the arm
 let dragging = false;
+let hand = null; // the pointer that is on the record
 let frame = null;
 let lastFrame = 0;
 let shownSide = "";
@@ -60,14 +62,18 @@ function animate(time) {
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const wanted = turntable.playing && !still ? RPM_DEGREES : 0;
   speed += (wanted - speed) * Math.min(seconds * 3, 1); // spins up and runs down
-  spin = (spin + speed * seconds) % 360;
-  vinyl.setAttribute("transform", `rotate(${spin} ${CENTRE.x} ${CENTRE.y})`);
+  if (!hand?.scratching) turnRecord(speed * seconds); // otherwise the hand turns it
 
   if (!dragging) angle += (targetAngle() - angle) * Math.min(seconds * 6, 1);
   arm.setAttribute("transform", `rotate(${angle} ${PIVOT.x} ${PIVOT.y})`);
 
   const settled = !turntable.playing && !dragging && speed < 1 && Math.abs(targetAngle() - angle) < 0.1;
   frame = settled ? null : requestAnimationFrame(animate);
+}
+
+function turnRecord(degrees) {
+  spin = (spin + degrees + 360) % 360;
+  vinyl.setAttribute("transform", `rotate(${spin} ${CENTRE.x} ${CENTRE.y})`);
 }
 
 function wake() {
@@ -128,7 +134,7 @@ function showDeck() {
   }
 
   deck.classList.toggle("empty-deck", !record);
-  deck.classList.toggle("needle-up", !playing);
+  deck.classList.toggle("needle-up", !playing && !hand?.held); // held songs keep the needle down
   if (record) labelArt.setAttribute("href", record.cover);
   else labelArt.removeAttribute("href");
 
@@ -225,9 +231,71 @@ arm.addEventListener("keydown", (event) => {
   dropNeedle(Math.min(Math.max(done / total + step, 0), 1));
 });
 
+// ---- Scratching ----
+
+const SCRATCH_AFTER = 4; // degrees of drag before a press stops being a click
+let scratched = false; // so letting go after a scratch doesn't also count as a click
+
+// Where the pointer is, as an angle around the middle of the record.
+function recordAngle(event) {
+  const point = new DOMPoint(event.clientX, event.clientY)
+    .matrixTransform(turntableArt.getScreenCTM().inverse());
+  return (Math.atan2(point.y - CENTRE.y, point.x - CENTRE.x) * 180) / Math.PI;
+}
+
+vinyl.addEventListener("pointerdown", (event) => {
+  scratched = false;
+  if (hand || event.button !== 0 || !turntable.record || turntable.flipping) return;
+  event.preventDefault();
+  vinyl.setPointerCapture(event.pointerId);
+  hand = { id: event.pointerId, angle: recordAngle(event), turned: 0, scratching: false, held: null };
+  // Sound may only be switched on by a press, so get it ready now.
+  scratchSound.ready(turntable.stopped ? "" : currentTrack().id);
+});
+
+vinyl.addEventListener("pointermove", (event) => {
+  if (hand?.id !== event.pointerId) return;
+  const now = recordAngle(event);
+  const step = ((now - hand.angle + 540) % 360) - 180; // the short way round
+  hand.angle = now;
+  hand.turned += step;
+  if (!hand.scratching) {
+    if (Math.abs(hand.turned) < SCRATCH_AFTER) return;
+    hand.scratching = true;
+    hand.held = holdRecord();
+    deck.classList.add("scratching");
+    if (hand.held) scratchSound.begin(currentTrack().id, hand.held.position, hand.held.duration);
+    turnRecord(hand.turned);
+  } else {
+    turnRecord(step);
+    if (hand.held) scratchSound.move(step / RPM_DEGREES);
+  }
+});
+
+function letGo(event) {
+  if (hand?.id !== event.pointerId) return;
+  const { scratching, held, turned } = hand;
+  hand = null;
+  if (!scratching) return;
+  scratched = true;
+  deck.classList.remove("scratching");
+  if (held) {
+    scratchSound.end();
+    releaseRecord(held, held.position + (turned / RPM_DEGREES) * 1000);
+  }
+  speed = 0; // the motor picks the record up again
+  showDeck();
+}
+
+vinyl.addEventListener("pointerup", letGo);
+vinyl.addEventListener("pointercancel", letGo);
+
 // ---- Buttons ----
 
-vinyl.addEventListener("click", togglePlay);
+vinyl.addEventListener("click", () => {
+  if (!scratched) togglePlay();
+  scratched = false;
+});
 playButton.addEventListener("click", togglePlay);
 flipSideButton.addEventListener("click", () => flipRecord(animateFlip));
 volumeSlider.value = savedVolume();

@@ -10,7 +10,7 @@
     script-src 'self' 'unsafe-eval' https://open.spotify.com https://embed-cdn.spotifycdn.com https://sdk.scdn.co;
     style-src 'self';
     img-src 'self' https: data:;
-    connect-src 'self' https://*.supabase.co https://*.spotify.com wss://*.spotify.com https://*.scdn.co https://itunes.apple.com;
+    connect-src 'self' https://*.supabase.co https://*.spotify.com wss://*.spotify.com https://*.scdn.co https://itunes.apple.com https://*.itunes.apple.com;
     media-src https://*.itunes.apple.com https://*.mzstatic.com;
     frame-src https://open.spotify.com https://sdk.scdn.co;
     object-src 'none';
@@ -18,7 +18,7 @@
     form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Vinyl Shelf</title>
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
   <header>
@@ -45,6 +45,7 @@
         <svg id="turntable-art" viewBox="0 0 124 104">
           <circle class="platter" cx="52" cy="52" r="50"/>
           <g id="vinyl-flip"><g id="vinyl">
+            <title>Click to play or pause, drag to scratch</title>
             <circle class="vinyl-disc" cx="52" cy="52" r="48"/>
             <circle class="vinyl-sheen" cx="52" cy="52" r="40"/>
             <circle class="vinyl-sheen" cx="52" cy="52" r="32"/>
@@ -174,15 +175,16 @@
 
   <!-- Raise the ?v= number here and on style.css whenever you change one of these
        files, so a browser never carries on with an old copy after an update. -->
-  <script src="records.js?v=9"></script>
-  <script src="config.js?v=9"></script>
-  <script src="collection.js?v=9"></script>
-  <script src="profile.js?v=9"></script>
-  <script src="player.js?v=9"></script>
-  <script src="account.js?v=9"></script>
-  <script src="deck.js?v=9"></script>
-  <script src="app.js?v=9"></script>
-  <script src="search.js?v=9"></script>
-  <script src="share.js?v=9"></script>
+  <script src="records.js?v=10"></script>
+  <script src="config.js?v=10"></script>
+  <script src="collection.js?v=10"></script>
+  <script src="profile.js?v=10"></script>
+  <script src="player.js?v=10"></script>
+  <script src="account.js?v=10"></script>
+  <script src="scratch.js?v=10"></script>
+  <script src="deck.js?v=10"></script>
+  <script src="app.js?v=10"></script>
+  <script src="search.js?v=10"></script>
+  <script src="share.js?v=10"></script>
 </body>
 </html>
