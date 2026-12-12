@@ -13,6 +13,10 @@ const flipSideButton = document.getElementById("deck-flip");
 const volumeSlider = document.getElementById("volume");
 const volumeBox = document.getElementById("volume-box");
 const flipper = document.getElementById("vinyl-flip");
+const timeRow = document.getElementById("deck-time");
+const timeNow = document.getElementById("deck-now");
+const timeBar = document.getElementById("deck-progress");
+const timeLength = document.getElementById("deck-length");
 let flipAnimation = null;
 
 // Measurements in the drawing's own units.
@@ -66,6 +70,7 @@ function animate(time) {
 
   if (!dragging) angle += (targetAngle() - angle) * Math.min(seconds * 6, 1);
   arm.setAttribute("transform", `rotate(${angle} ${PIVOT.x} ${PIVOT.y})`);
+  showTime();
 
   const settled = !turntable.playing && !dragging && speed < 1 && Math.abs(targetAngle() - angle) < 0.1;
   frame = settled ? null : requestAnimationFrame(animate);
@@ -74,6 +79,17 @@ function animate(time) {
 function turnRecord(degrees) {
   spin = (spin + degrees + 360) % 360;
   vinyl.setAttribute("transform", `rotate(${spin} ${CENTRE.x} ${CENTRE.y})`);
+}
+
+// How far into the song we are. (clock() is in search.js.)
+function showTime() {
+  const known = !turntable.stopped && turntable.duration > 0;
+  timeRow.classList.toggle("unknown", !known); // keeps its space, so nothing jumps
+  if (!known) return;
+  const at = songPosition();
+  timeNow.textContent = clock(at);
+  timeLength.textContent = clock(turntable.duration);
+  timeBar.value = at / turntable.duration;
 }
 
 function wake() {
@@ -270,18 +286,26 @@ vinyl.addEventListener("pointermove", (event) => {
     turnRecord(step);
     if (hand.held) scratchSound.move(step / RPM_DEGREES);
   }
+  if (hand.held) {
+    windRecord(hand.held, woundTo(hand));
+    wake();
+  }
 });
+
+// Where in the song the record has been turned to: a full turn is 1.8 seconds, as on a real one.
+const woundTo = ({ held, turned }) => held.position + (turned / RPM_DEGREES) * 1000;
 
 function letGo(event) {
   if (hand?.id !== event.pointerId) return;
-  const { scratching, held, turned } = hand;
+  const { scratching, held } = hand;
+  const position = held && woundTo(hand);
   hand = null;
   if (!scratching) return;
   scratched = true;
   deck.classList.remove("scratching");
   if (held) {
     scratchSound.end();
-    releaseRecord(held, held.position + (turned / RPM_DEGREES) * 1000);
+    releaseRecord(held, position);
   }
   speed = 0; // the motor picks the record up again
   showDeck();

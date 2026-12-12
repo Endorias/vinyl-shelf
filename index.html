@@ -18,7 +18,7 @@
     form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Vinyl Shelf</title>
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
   <header>
@@ -71,6 +71,11 @@
           <div class="deck-info">
             <a id="deck-title" target="_blank" rel="noopener"></a>
             <p id="deck-meta" role="status"></p>
+            <div id="deck-time" class="unknown">
+              <span id="deck-now">0:00</span>
+              <progress id="deck-progress" max="1" value="0" aria-label="How far into the song"></progress>
+              <span id="deck-length">0:00</span>
+            </div>
             <div class="deck-buttons">
               <button type="button" id="deck-play" aria-label="Play">&#9654;</button>
               <button type="button" id="deck-flip">Flip side</button>
@@ -175,16 +180,16 @@
 
   <!-- Raise the ?v= number here and on style.css whenever you change one of these
        files, so a browser never carries on with an old copy after an update. -->
-  <script src="records.js?v=10"></script>
-  <script src="config.js?v=10"></script>
-  <script src="collection.js?v=10"></script>
-  <script src="profile.js?v=10"></script>
-  <script src="player.js?v=10"></script>
-  <script src="account.js?v=10"></script>
-  <script src="scratch.js?v=10"></script>
-  <script src="deck.js?v=10"></script>
-  <script src="app.js?v=10"></script>
-  <script src="search.js?v=10"></script>
-  <script src="share.js?v=10"></script>
+  <script src="records.js?v=11"></script>
+  <script src="config.js?v=11"></script>
+  <script src="collection.js?v=11"></script>
+  <script src="profile.js?v=11"></script>
+  <script src="player.js?v=11"></script>
+  <script src="account.js?v=11"></script>
+  <script src="scratch.js?v=11"></script>
+  <script src="deck.js?v=11"></script>
+  <script src="app.js?v=11"></script>
+  <script src="search.js?v=11"></script>
+  <script src="share.js?v=11"></script>
 </body>
 </html>

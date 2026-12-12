@@ -21,6 +21,7 @@ const turntable = {
   position: 0, // where we were in the song at the last news, in ms
   duration: 0, // length of what is playing (30s or so for a preview)
   stamp: 0, // when that news arrived
+  scrub: null, // where a hand on the record has wound the song to
   message: "",
 };
 
@@ -71,6 +72,7 @@ function putOn(record, side) {
 
 // Where the song has got to right now.
 function songPosition() {
+  if (turntable.scrub?.request === request) return turntable.scrub.at;
   const passed = turntable.playing ? Date.now() - turntable.stamp : 0;
   return Math.min(turntable.position + passed, turntable.duration || Infinity);
 }
@@ -184,10 +186,19 @@ function holdRecord() {
   return held;
 }
 
+// A turned record can't go back past the start of the song, or off its end.
+const withinSong = (held, position) => Math.round(Math.max(0, Math.min(position, held.duration - 1000)));
+
+// The song follows the hand while the record is being turned.
+function windRecord(held, position) {
+  if (held.request === request && held.duration) turntable.scrub = { request, at: withinSong(held, position) };
+}
+
 // Letting go carries on from wherever the record was turned to.
 function releaseRecord(held, position) {
+  turntable.scrub = null;
   if (held.request !== request || turntable.stopped || !held.duration) return; // something else happened
-  const at = Math.round(Math.max(0, Math.min(position, held.duration - 1000)));
+  const at = withinSong(held, position);
   if (turntable.mode === "full") {
     sdkPlayer?.seek(at);
     if (held.playing) sdkPlayer?.resume();
@@ -429,7 +440,8 @@ async function startPreview(thisRequest, automatic) {
   // togglePlay and seek go through the current player.
   Object.assign(own, {
     togglePlay: () => own.player?.togglePlay(),
-    seek: (seconds) => own.player?.seek(seconds),
+    // Spotify ignores anything under a second, so the start of a song is one second in.
+    seek: (seconds) => own.player?.seek(Math.max(seconds, 1)),
   });
 }
 

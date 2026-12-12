@@ -222,6 +222,45 @@ h2,
   font-size: 0.8rem;
 }
 
+/* How far into the song you are; it follows your hand on the record. */
+#deck-time {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 340px;
+  margin-top: 0.25rem;
+  color: #a39b90;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+#deck-time.unknown {
+  visibility: hidden;
+}
+
+#deck-progress {
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  height: 5px;
+  border: 0;
+  border-radius: 3px;
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.18); /* Firefox's track */
+}
+
+#deck-progress::-webkit-progress-bar {
+  background: rgb(255 255 255 / 0.18);
+}
+
+#deck-progress::-webkit-progress-value {
+  background: #d9a441;
+}
+
+#deck-progress::-moz-progress-bar {
+  background: #d9a441;
+}
+
 .deck-buttons {
   display: flex;
   flex-wrap: wrap;
@@ -256,13 +295,55 @@ h2,
   font-size: 0.8rem;
 }
 
+/* A fader like on an old hi-fi: a metal knob in a slot, with a scale under it. */
 #volume {
-  width: 110px;
-  accent-color: #1db954;
+  appearance: none;
+  width: 130px;
+  color: inherit;
+  height: 32px;
+  margin: 0;
+  background:
+    /* the slot */
+    linear-gradient(#0b0a09, #0b0a09) center / 100% 5px no-repeat,
+    /* the scale: eleven marks, lined up with where the knob's middle can be */
+    repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px calc((100% - 1px) / 10))
+      center bottom / calc(100% - 13px) 5px no-repeat;
+  cursor: pointer;
+}
+
+/* One rule each: a browser throws away a whole rule that names the other's knob. */
+#volume::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 22px;
+  margin-top: 0;
+  border: 1px solid #4a443d;
+  border-radius: 3px;
+  background:
+    linear-gradient(#2a241f, #2a241f) center / 2px 14px no-repeat,
+    linear-gradient(90deg, #a9a298, #f3efe8 45%, #8d867d);
+  box-shadow: 0 2px 3px rgb(0 0 0 / 0.6);
+}
+
+#volume::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 14px;
+  height: 22px;
+  border: 1px solid #4a443d;
+  border-radius: 3px;
+  background:
+    linear-gradient(#2a241f, #2a241f) center / 2px 14px no-repeat,
+    linear-gradient(90deg, #a9a298, #f3efe8 45%, #8d867d);
+  box-shadow: 0 2px 3px rgb(0 0 0 / 0.6);
+}
+
+#volume::-moz-range-track {
+  background: transparent; /* the slot is drawn on the slider itself */
 }
 
 #volume:disabled {
   opacity: 0.4;
+  cursor: default;
 }
 
 #embed {
@@ -1111,7 +1192,7 @@ header #own-shelf {
   font-size: 1.5rem;
 }
 
-#deck:not(.compact) :is(#deck-meta, #volume-box) {
+#deck:not(.compact) :is(#deck-meta, #deck-time, #volume-box) {
   color: #dccfbd;
   font-size: 0.95rem;
 }
@@ -1188,11 +1269,15 @@ header #own-shelf {
     justify-content: flex-start;
     gap: 0.5rem;
     width: 100%;
-    min-height: 210px; /* room for Spotify's preview, so the shelves stay put */
+    min-height: 248px; /* room for Spotify's preview, so the shelves stay put */
     text-align: center;
   }
 
   #deck:not(.compact) :is(.deck-buttons, #volume-box) {
     justify-content: center;
+  }
+
+  #deck:not(.compact) #deck-time {
+    margin-inline: auto;
   }
 }
