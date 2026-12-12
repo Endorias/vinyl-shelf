@@ -52,6 +52,12 @@ const cleanAlbumTitle = (title) =>
 const cleanTrackTitle = (title) =>
   title.replace(/\s+-\s+(\d{4}\s+)?(digital(ly)?\s+)?remaster(ed)?(\s+version)?(\s+\d{4})?$/i, "");
 
+// 245000 -> "4:05"
+function clock(ms) {
+  const seconds = Math.round(ms / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
 // Spotify doesn't know about vinyl sides, so share the tracks out by running time.
 function splitSides(tracks) {
   const total = tracks.reduce((sum, track) => sum + track.ms, 0);
@@ -74,7 +80,7 @@ function splitSides(tracks) {
     }
     sides[String.fromCharCode(65 + side)] = tracks
       .slice(start, end)
-      .map((track) => [track.title, clock(Math.round(track.ms / 1000) * 1000), track.id]);
+      .map((track) => [track.title, clock(track.ms), track.id]);
     start = end;
     remaining -= length;
   }
